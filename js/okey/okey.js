@@ -143,6 +143,21 @@
   }
 
   // ---------- ıstaka (benim ekranımdaki diziliş) ----------
+  // Seri/Çift diz'den önceki kendi dizilişim ("Geri al"). Elle taş oynatınca ya da yeni el gelince unutulur.
+  let oncekiDizilis = null;
+  function diz(nasil) {
+    if (!oturuyorum() || !durum.el) return;
+    if (!oncekiDizilis) oncekiDizilis = yuvalar.slice();
+    yuvalar = K.istakayaYerlestir(nasil(durum.el), YUVA, SATIR);
+    uygula();
+  }
+  // Arada çekilen ya da atılan taş varsa uygula() ıstakayı elimdeki taşlarla eşler
+  function dizmeyiGeriAl() {
+    if (!oncekiDizilis) return;
+    yuvalar = oncekiDizilis;
+    oncekiDizilis = null;
+    uygula();
+  }
   const yeriBul = (id) => yuvalar.findIndex((t) => t && t.id === id);
   function bosYuva() {
     const bos = (i) => i < 0 || i >= YUVA || !yuvalar[i];
@@ -157,10 +172,11 @@
   // kalkar, gelen taşlar boş bir yuvaya konur (oyuncunun dizdiği yerler bozulmaz)
   function istakayiEsle(E) {
     const taslar = E && E.taslar;
-    if (!taslar || !oturuyorum()) { yuvalar = Array(YUVA).fill(null); elAnahtari = null; return; }
+    if (!taslar || !oturuyorum()) { yuvalar = Array(YUVA).fill(null); elAnahtari = oncekiDizilis = null; return; }
     const anahtar = (durum.oyun && durum.oyun.id) + ":" + E.gosterge.id + ":" + E.okey.r + "/" + E.okey.n;
     if (anahtar !== elAnahtari) {
       elAnahtari = anahtar;
+      oncekiDizilis = null;
       yuvalar = K.istakayaYerlestir(K.seriDiz(taslar, E.okey), YUVA, SATIR);
       yeniId = null;
       return;
@@ -191,7 +207,7 @@
       }
       yuvalar[hedef] = tas;
     }
-    yeniId = null;
+    yeniId = oncekiDizilis = null;
     uygula();
   }
 
@@ -200,7 +216,7 @@
     const kaynak = yeriBul(id);
     if (!oturuyorum() || kaynak < 0 || hedef < 0 || hedef >= YUVA) return;
     [yuvalar[kaynak], yuvalar[hedef]] = [yuvalar[hedef], yuvalar[kaynak]];
-    yeniId = null;
+    yeniId = oncekiDizilis = null;
     uygula();
   }
 
@@ -218,7 +234,7 @@
     for (let i = 0; i < uzunluk; i++) if (yeni[hedef + i]) { masa.bildir("Per oraya sığmıyor, boş bir yere bırak"); return; }
     taslar.forEach((t, i) => { yeni[hedef + i] = t; });
     yuvalar = yeni;
-    yeniId = null;
+    yeniId = oncekiDizilis = null;
     uygula();
   }
 
@@ -287,6 +303,22 @@
       }
     }
     return sonuc;
+  }
+
+  // Okeyi yanlışlıkla atmak 101 ceza: önce sorulur (eldeki son taşsa bitiştir, sorulmaz)
+  function tasAt(id) {
+    const E = durum && durum.el;
+    if (E && E.yandanId === id) { gonder({ t: "geriBirak" }); return; }
+    const tas = E && yuvalar.find((t) => t && t.id === id);
+    const atabilirim = E && !E.bitti && E.sira === benimKoltugum() && E.asama === "at" && !E.yandanId;
+    if (tas && atabilirim && K.okeyMi(tas, E.okey) && benimTaslarim().length > 1) {
+      masa.kabuk.onayla({
+        baslik: "Okeyi atıyorsun", evet: "Yine de at", metin: "Okey atmak " + ayar().ceza + " ceza yazdırır.",
+        is: () => gonder({ t: "at", id })
+      });
+      return;
+    }
+    gonder({ t: "at", id });
   }
 
   // ---------- çizim ----------
@@ -371,6 +403,7 @@
         ac: { etkin: benSiram && E.asama === "at" && acilir, neden: acNedeni, hazir: !!acilir, yazi: E && E.acti[k] ? "Per koy" : "El aç",
           ipucu: "Istakada yan yana dizdiğin geçerli perler masaya konur" }
       },
+      geriAlinir: !!oncekiDizilis,
       koltuklar, menu, benim, kaldirabilir: yetkiliMi
     });
     sureyiIslet();
@@ -587,14 +620,14 @@
     ]], ["Taşları oynatma", [
       "Taşa dokun, kalksın. Sonra boş bir yuvaya dokunursan oraya gider, 'Attığın' alanına dokunursan atılır, masadaki bir pere dokunursan işlenir.",
       "Aynısını sürükleyerek de yapabilirsin. Çift tık taşı doğrudan atar, sağ tık taşı yatırır.",
-      "Klavye: ok tuşları taş seçer, Shift + ← → seçili taşı kaydırır, Enter atar. D desteden çeker, S soldan alır, Esc seçimi bırakır."
+      "Klavye: ok tuşları taş seçer, Shift + ← → seçili taşı kaydırır, Enter atar. D desteden çeker, S soldan alır, A eli açar, Z dizmeyi geri alır, Esc seçimi bırakır."
     ]]]);
   }
 
   const olaylar = {
     desteCek: () => gonder({ t: "cek" }),
     soldanAl: () => gonder({ t: "soldanAl" }),
-    tasAt: (id) => gonder(durum && durum.el && durum.el.yandanId === id ? { t: "geriBirak" } : { t: "at", id }),
+    tasAt,
     geriBirak: () => gonder({ t: "geriBirak" }),
     tasTasi,
     tasDegis,
@@ -602,8 +635,9 @@
     ac,
     isle: (id, per) => gonder({ t: "isle", id, per }),
     islekGoster: (per) => gonder({ t: "islekGoster", per }),
-    seriDiz: () => { if (oturuyorum() && durum.el) { yuvalar = K.istakayaYerlestir(K.seriDiz(benimTaslarim(), durum.el.okey), YUVA, SATIR); uygula(); } },
-    ciftDiz: () => { if (oturuyorum() && durum.el) { yuvalar = K.istakayaYerlestir(K.ciftDiz(benimTaslarim(), durum.el.okey, gostergeIcin(durum.el)), YUVA, SATIR); uygula(); } },
+    seriDiz: () => diz((E) => K.seriDiz(benimTaslarim(), E.okey)),
+    ciftDiz: () => diz((E) => K.ciftDiz(benimTaslarim(), E.okey, gostergeIcin(E))),
+    dizmeyiGeriAl,
     yanciOl: (v) => { const s = sunucudaki(v); gonder({ t: "yanci", koltuk: durum.ben.yanci === s ? null : s }); },
     masayaDon: () => gonder({ t: "yanci", koltuk: null }),
     otur: (v) => gonder({ t: "otur", koltuk: sunucudaki(v) }),

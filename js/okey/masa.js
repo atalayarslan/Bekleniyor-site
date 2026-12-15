@@ -135,7 +135,8 @@
       for (const oge of sahne.querySelectorAll(".istaka .tas")) oge.classList.toggle("secili", oge.dataset.id === id);
       sahne.classList.toggle("tas-secili", id != null);
     }
-    // Klavye: oklar taş seçer, Shift+←/→ seçili taşı kaydırır, Enter atar, D desteden çeker, S soldan alır, Esc bırakır
+    // Klavye: oklar taş seçer, Shift+←/→ seçili taşı kaydırır, Enter atar, D desteden çeker, S soldan alır,
+    // A eli açar, Z dizmeyi geri alır, Esc bırakır
     document.addEventListener("keydown", (e) => {
       if (!g || !g.gosterge || g.bitti || g.benim.saltOkunur || !kok.offsetParent || e.ctrlKey || e.altKey || e.metaKey) return;
       if (kok.querySelector(".oyun-pencere-arka") || document.querySelector("#pencere:not([hidden])")) return;
@@ -168,6 +169,8 @@
         olaylar.tasAt(id);
       } else if (e.key.toLowerCase() === "d" && cek) olaylar.desteCek();
       else if (e.key.toLowerCase() === "s" && cek && g.atilanlar[3].length) olaylar.soldanAl();
+      else if (e.key.toLowerCase() === "a" && g.tuslar.ac.etkin && !e.repeat) olaylar.ac();
+      else if (e.key.toLowerCase() === "z" && g.geriAlinir) olaylar.dizmeyiGeriAl();
       else if (e.key === "Escape" && seciliId != null) sec(null);
       else return;
       e.preventDefault();
@@ -503,6 +506,7 @@
         bant.append(...[
           h("button", { sinif: "okey-tus diz", onclick: olaylar.seriDiz, title: "Serileri ve kütleri yan yana dizer" }, "Seri diz"),
           h("button", { sinif: "okey-tus diz", onclick: olaylar.ciftDiz, title: "Çiftleri yan yana dizer" }, "Çift diz"),
+          g.geriAlinir ? h("button", { sinif: "okey-tus diz geri-al", onclick: olaylar.dizmeyiGeriAl, title: "Istakanı dizmeden önceki hâline getirir" }, "Geri al") : null,
           a ? h("span", { sinif: "gosterge-durum", title: "Istakada yan yana duran geçerli perlerin toplamı" },
             a.acti ? (a.yeniPer ? "Konabilecek per var" : "Yeni per yok") : [
               "Seri ", h("b", { sinif: a.seri >= a.seriBaraj ? "tamam" : "" }, String(a.seri)), " / " + a.seriBaraj,

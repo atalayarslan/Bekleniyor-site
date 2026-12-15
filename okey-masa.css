@@ -221,10 +221,10 @@
 }
 .deste-kat:first-child { box-shadow: 0 0 0 .5px var(--tas-kenar-2), 2px 3px 6px rgba(0,0,0,.45); }
 .gosterge-bos { width: var(--kucuk-g); height: var(--kucuk-y); border-radius: 5px; border: 1.5px dashed rgba(255,255,255,.25); }
-.deste-sayi {            /* kalan taş: destenin üstünde siyah yuvarlak */
+.deste-sayi {            /* kalan taş: içi boş halka; halka ve sayı temanın "siyah" rakam renginde (koyu taşta da okunur) */
   position: absolute; left: 50%; top: 50%; translate: -50% -50%;
-  width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
-  background: #141414; color: #fff; font-size: 17px; line-height: 1; font-weight: 900; font-variant-numeric: tabular-nums;
+  width: calc(var(--kucuk-g) - 3px); aspect-ratio: 1; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center;
+  border: 2.5px solid currentColor; color: var(--r2); font-size: 16px; letter-spacing: -.03em; line-height: 1; font-weight: 900; font-variant-numeric: tabular-nums;
 }
 .gosterge { display: grid; justify-items: center; gap: 6px; }
 .gosterge small { color: rgba(255,255,255,.8); font-size: calc(12px * var(--yazi, 1)); font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
@@ -540,7 +540,8 @@ body:not(.okey-surukleme) .atilan:not(.kapali):hover .tas.kilitli.alttaki { box-
   .oyun-koltuk.koltuk .oyun-koltuk-yazi small { font-size: 13px; gap: 2px 7px; line-height: 1.25; }
   /* Masanın üstündeki yazılar masayla küçülmesin: ölçeğin tersiyle büyür. Yer olsun diye etiketler yığının yanında;
      sıra şeridi zaten ne yapılacağını söylediği için ipucu ve "Gösterge" yazısı çıkmaz */
-  .deste-sayi { width: 44px; height: 44px; font-size: 27px; }
+  .orta { transform: translate(-50%, -50%) scale(1.8); }
+  .deste-sayi { font-size: 19px; border-width: 2px; }
   .gosterge small, .atilan-ipucu { display: none; }
   .atilan-etiket { font-size: calc(11px / var(--olcek, 1)); }
   .atilan.a3 .atilan-etiket { left: 92%; bottom: 50%; transform: translateY(50%); }
@@ -569,6 +570,7 @@ body:not(.okey-surukleme) .atilan:not(.kapali):hover .tas.kilitli.alttaki { box-
   .okey-sag-kose .istaka-bandi { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; white-space: normal; }
   .okey-sag-kose .istaka-bandi > * { grid-column: 1 / -1; text-align: center; }
   .okey-sag-kose .istaka-bandi > .diz { grid-column: auto; }
+  .okey-sag-kose .istaka-bandi > .geri-al { grid-column: 1 / -1; }
   .okey-sag-kose .okey-tus { min-height: 40px; padding: 4px 6px; font-size: 13px; line-height: 1.1; white-space: normal; border-radius: 14px; }
   .okey-sag-kose .okey-tus.ana { min-height: 44px; font-size: 15px; }
   .okey-sag-kose .gosterge-durum { padding: 4px 6px; font-size: 12px; border-radius: 12px; }
