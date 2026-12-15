@@ -103,7 +103,10 @@
       bildir("Masa bağlantısı koptu, yeniden bağlanılıyor…", "uyari");
     };
   }
-  function gonder(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
+  function gonder(m) {
+    if (ws && ws.readyState === 1) ws.send(JSON.stringify(m));
+    else if (["otur", "bot", "botCikar", "basla", "vur", "kalk"].includes(m.t)) bildir("Masaya bağlanılıyor, birazdan yeniden dene");
+  }
 
   function mesajAl(m) {
     if (m.t === "hata") { bildir(m.metin, "uyari"); return; }

@@ -81,6 +81,19 @@
 
   function gonder(mesaj) {
     if (ws && ws.readyState === 1) ws.send(JSON.stringify(mesaj));
+    else if (masa && mesaj.t !== "merhaba") masa.bildir("Masaya bağlanılıyor, birazdan yeniden dene");
+  }
+
+  // Bitmiş oyunun son eli, onu oynanırken görenlerin ekranında kalır (kim ne açmış bakılsın). Masaya sonradan gelene
+  // ya da herkes kalkınca gösterilmez: masa boş ve yeni oyuna hazır görünür.
+  let gorulenEl = null;
+  function eskiEliKaldir() {
+    const E = durum.el;
+    if (!E) return;
+    const anahtar = (durum.oyun && durum.oyun.id) + ":" + (durum.oyun ? durum.oyun.eller.length - (E.bitti ? 1 : 0) : 0);
+    if (!E.bitti) { gorulenEl = anahtar; return; }
+    if (durum.oyun && !durum.oyun.bitis) return;   // oyun sürüyor: sonraki el beklenirken son el görünür
+    if (gorulenEl !== anahtar || durum.koltuklar.every((x) => x.bos)) durum.el = null;
   }
 
   function mesajAl(m) {
@@ -88,6 +101,7 @@
     if (m.t !== "guncel") return;
     kuyruk = kuyruk.then(() => olaylariOynat(m.olaylar || [])).then(() => {
       durum = m.durum;
+      eskiEliKaldir();
       ofset = durum.sunucuZamani - Date.now();
       dugmeyiGuncelle();
       OyunKabugu.durumYayinla("okey", {

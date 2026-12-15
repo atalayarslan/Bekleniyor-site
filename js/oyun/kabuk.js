@@ -178,21 +178,31 @@
         title: o.ipucu || (eylemler.length ? (o.bos ? "Otur ya da bot ekle" : "Seçenekler") : null),
         veri: o.koltuk != null ? { koltuk: o.koltuk } : null
       }, govde, yazi, o.ek || null);
+      // Masa yeniden çizilirken (biri oynadı, adı değişti) bu koltuğun menüsü açıksa yeni koltukta da açık kalır;
+      // koltuk doldu ya da boşaldıysa seçenekler değişmiştir, kapanır
+      const eskiMenu = acikMenu && o.koltuk != null && acikMenu.koltuk === o.koltuk ? acikMenu : null;
+      if (eskiMenu) menuyuKapat();
       if (eylemler.length) {
         oge.tabIndex = 0;
-        const ac = (e) => {
-          e.stopPropagation();
-          if (acikMenu && acikMenu.sahibi === oge) { menuyuKapat(); return; }
-          // Tek eylem varsa (ör. sadece "Otur") menü açılmadan yapılır
-          if (eylemler.length === 1 && o.bos) { eylemler[0].is(); return; }
+        const menuAc = () => {
           menuyuKapat();
           const menu = h("div", { sinif: "oyun-koltuk-menu" }, eylemler.map((y) => h("button", {
             sinif: y.tehlikeli ? "tehlikeli" : "", onclick: (ev) => { ev.stopPropagation(); menuyuKapat(); y.is(); }
           }, y.ikon ? ikon(y.ikon) : null, y.yazi)));
           menu.sahibi = oge;
+          menu.koltuk = o.koltuk;
+          menu.bos = !!o.bos;
           oge.classList.add("menu-acik");
           oge.append(menu);
           acikMenu = menu;
+        };
+        if (eskiMenu && eskiMenu.bos === !!o.bos) { menuAc(); acikMenu.style.animation = "none"; }
+        const ac = (e) => {
+          e.stopPropagation();
+          if (acikMenu && acikMenu.sahibi === oge) { menuyuKapat(); return; }
+          // Tek eylem varsa (ör. sadece "Otur") menü açılmadan yapılır
+          if (eylemler.length === 1 && o.bos) { eylemler[0].is(); return; }
+          menuAc();
         };
         oge.addEventListener("click", ac);
         oge.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") ac(e); });
