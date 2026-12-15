@@ -11,7 +11,7 @@
 
   /* TEMA (js/temalar.js değiştirir). Tema sadece bu temel renkleri verir; açık/koyu tonlar aşağıda türetilir. */
   --tema-tas: #f7f1df;                 /* taş yüzü (arkası da aynı: gerçek taşlar gibi) */
-  --r0: #c62f2f; --r1: #1f5fae; --r2: #1d1d1d; --r3: #c98a00;   /* sayı renkleri */
+  --r0: #c62f2f; --r1: #1f5fae; --r2: #1d1d1d; --r3: #ab7500;   /* sayı renkleri */
   --tema-sahte: #1c7a4a;               /* sahte okeyin yoncası */
   --tema-istaka: #6b3d1e;              /* ıstakaların ahşabı */
   --tema-kece: #0f5c3c;                /* masanın keçesi */
@@ -223,10 +223,10 @@
 .gosterge-bos { width: var(--kucuk-g); height: var(--kucuk-y); border-radius: 5px; border: 1.5px dashed rgba(255,255,255,.25); }
 .deste-sayi {
   position: absolute; left: 50%; top: calc(100% + 8px); transform: translateX(-50%);
-  color: rgba(255,255,255,.75); font-size: 12px; font-weight: 800; white-space: nowrap;
+  color: rgba(255,255,255,.75); font-size: 14px; font-weight: 800; white-space: nowrap;
 }
 .gosterge { display: grid; justify-items: center; gap: 6px; }
-.gosterge small { color: rgba(255,255,255,.7); font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.gosterge small { color: rgba(255,255,255,.8); font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
 .parlak { animation: parla 1.2s ease-in-out infinite; border-radius: 6px; }
 @keyframes parla { 0%, 100% { box-shadow: 0 0 0 0 rgba(243,195,74,0); } 50% { box-shadow: 0 0 0 6px rgba(243,195,74,.55); } }
 
@@ -279,7 +279,7 @@
 /* Taş dokunulup kaldırılmışken atma yeri belirginleşir: sıradaki dokunuş oraya */
 .tas-secili .atilan.a0.acik { box-shadow: inset 0 0 0 3px rgba(243,195,74,.8); background: rgba(243,195,74,.12); cursor: pointer; }
 .atilan.a0.acik.hedef { box-shadow: inset 0 0 0 3px rgba(243,195,74,.95); background: rgba(243,195,74,.18); }
-.atilan.a0 .atilan-etiket { bottom: 8px; }
+.atilan.a0 .atilan-etiket { right: calc(50% + 30px); bottom: 50%; transform: translateY(50%); }   /* taşın solunda: üstüne binmesin */
 .atilan-ipucu { position: absolute; top: 10px; font-size: 13px; font-weight: 800; color: rgba(255,255,255,.55); pointer-events: none; }
 .atilan.a1 { right: 118px; top: 4px; }       /* sağdakinin: sağ üst */
 .atilan.a2 { left: 118px; top: 4px; }        /* karşıdakinin: sol üst */
@@ -290,7 +290,7 @@
 .atilan .tas.kilitli { box-shadow: 0 0 0 2.5px #e5484d, 0 0 12px rgba(229,72,77,.6), 0 3px 0 var(--tas-kenar); }
 .atilan .tas.kilitli::after {
   content: "İŞLEK"; position: absolute; left: 50%; bottom: -15px; transform: translateX(-50%);
-  font-size: 9px; font-weight: 900; letter-spacing: .04em; color: #fff; background: #e5484d; padding: 1px 4px; border-radius: 4px;
+  font-size: 11px; font-weight: 900; letter-spacing: .04em; color: #fff; background: #e5484d; padding: 1px 4px; border-radius: 4px;
 }
 /* Altta kalan (görünmeyen) işlek taşın kırmızı çerçevesi ve etiketi üstteki taşın kenarından taşmasın;
    sadece yığın açılınca (fareyle üstüne gelince, atılanlar ayarı açıksa) görünür */
@@ -300,7 +300,7 @@ body:not(.okey-surukleme) .atilan:not(.kapali):hover .tas.kilitli.alttaki { box-
 body:not(.okey-surukleme) .atilan:not(.kapali):hover .tas.kilitli.alttaki::after { display: block; }
 .per.islek-gosterildi { box-shadow: 0 0 0 3px #e5484d, 0 0 18px 6px rgba(229,72,77,.6); background: rgba(229,72,77,.18); }
 .atilan.alinabilir { cursor: pointer; }
-.atilan-etiket { position: absolute; bottom: -18px; font-size: 10.5px; font-weight: 800; color: rgba(255,255,255,.5); white-space: nowrap; }
+.atilan-etiket { position: absolute; bottom: -18px; font-size: min(17px, calc(14px * var(--yazi, 1))); font-weight: 800; color: rgba(255,255,255,.72); white-space: nowrap; }
 
 /* ---------- Rakip ıstakaları ----------
    Ahşap ıstaka masanın üstünde yatar; taşlar onun içinde ayakta, sahibine doğru dönük ve arkaya yaslı durur.
@@ -408,11 +408,12 @@ body:not(.okey-surukleme) .atilan:not(.kapali):hover .tas.kilitli.alttaki::after
 /* Koltuğun görünümü ortak kabuktan (.oyun-koltuk); burada sadece masadaki yeri */
 .oyun-koltuk.koltuk { position: absolute; min-width: 200px; z-index: 5; }
 .oyun-koltuk.koltuk .oyun-koltuk-yazi b { font-size: 15px; }
-.oyun-koltuk.koltuk .oyun-koltuk-yazi small { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; white-space: normal; }
-.koltuk.k2 { left: 50%; top: 0; transform: translateX(-50%); }
-.koltuk.k1 { right: -170px; top: 270px; }   /* masanın dışında, ıstakayı örtmesin */
-.koltuk.k3 { left: -170px; top: 270px; }
-.koltuk.k0 { left: -40px; bottom: 120px; }
+.oyun-koltuk.koltuk .oyun-koltuk-yazi small { font-size: 13px; color: rgba(255,255,255,.75); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; white-space: normal; }
+.oyun-koltuk.koltuk { scale: var(--yazi, 1); }
+.koltuk.k2 { left: 50%; top: 0; translate: -50% 0; transform-origin: 50% 0; }
+.koltuk.k1 { right: var(--yan-koltuk, -170px); top: 270px; transform-origin: 100% 50%; }   /* masanın dışında, ıstakayı örtmesin */
+.koltuk.k3 { left: var(--yan-koltuk, -170px); top: 270px; transform-origin: 0 50%; }
+.koltuk.k0 { left: -40px; bottom: 120px; transform-origin: 100% 50%; }
 .koltuk .okey-avatar {
   width: 44px; height: 44px; border-radius: 50%;
   display: grid; place-items: center; font-weight: 900; font-size: 18px;
@@ -428,7 +429,7 @@ body:not(.okey-surukleme) .atilan:not(.kapali):hover .tas.kilitli.alttaki::after
 .koltuk .okey-avatar.oturulur:hover { background: rgba(29,185,84,.35) !important; box-shadow: 0 0 0 2px rgba(29,185,84,.8), 0 0 12px rgba(29,185,84,.45); }
 .koltuk.kopuk { opacity: .6; }
 .koltuk.sira { border-color: rgba(243,195,74,.7); box-shadow: 0 0 0 1px rgba(243,195,74,.5), 0 0 22px rgba(243,195,74,.25); }
-.okey-rozet { font-size: 10.5px; font-weight: 900; padding: 2px 7px; border-radius: 999px; background: #1db954; color: #000; }
+.okey-rozet { font-size: 12px; font-weight: 900; padding: 2px 7px; border-radius: 999px; background: #1db954; color: #000; }
 .okey-rozet.cift { background: #7c5cff; color: #fff; }
 .yancilar { display: flex; align-items: center; gap: 4px; margin-top: 4px; grid-column: 1 / -1; }
 .yanci {
@@ -437,7 +438,7 @@ body:not(.okey-surukleme) .atilan:not(.kapali):hover .tas.kilitli.alttaki::after
 }
 .yanci:first-child { margin-left: 0; }
 .yanci-tus {
-  margin-left: 6px; border: 0; border-radius: 999px; padding: 3px 9px; font: inherit; font-size: 11px; font-weight: 800;
+  margin-left: 6px; border: 0; border-radius: 999px; padding: 3px 9px; font: inherit; font-size: 12px; font-weight: 800;
   background: rgba(255,255,255,.1); color: #fff; cursor: pointer;
 }
 .yanci-tus:hover { background: rgba(255,255,255,.2); }
@@ -494,7 +495,7 @@ body:not(.okey-surukleme) .atilan:not(.kapali):hover .tas.kilitli.alttaki::after
 .per-surukleniyor .tas { cursor: grabbing; }
 .istaka-per span {
   position: absolute; top: -11px; left: 50%; transform: translateX(-50%);
-  padding: 1px 8px; border-radius: 999px; background: var(--altin); color: #2a1a00; font-size: 11px; font-weight: 900; white-space: nowrap;
+  padding: 1px 8px; border-radius: 999px; background: var(--altin); color: #2a1a00; font-size: 13px; font-weight: 900; white-space: nowrap;
 }
 /* Masadaki bir pere işlenebilen taş: hafif sarı parıltı */
 .tas.islenebilir { box-shadow: 0 0 0 2px rgba(243,195,74,.75), 0 0 10px 2px rgba(243,195,74,.45), 0 3px 0 var(--tas-kenar), 0 7px 10px rgba(0,0,0,.35); }
@@ -502,6 +503,7 @@ body:not(.okey-surukleme) .atilan:not(.kapali):hover .tas.kilitli.alttaki::after
 .istaka.salt-okunur .tas { cursor: default; }
 .istaka-bandi {
   display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; justify-content: center; white-space: nowrap;
+  zoom: var(--yazi, 1);
 }
 .okey-tus {
   border: 0; border-radius: 999px; padding: 9px 16px; font: inherit; font-weight: 800; font-size: 14px;
@@ -525,7 +527,7 @@ body:not(.okey-surukleme) .atilan:not(.kapali):hover .tas.kilitli.alttaki::after
   position: absolute; left: 50%; top: 760px; transform: translateX(-50%); z-index: 6; pointer-events: none;
   display: grid; justify-items: center; width: max-content; max-width: 900px;
 }
-.okey-sira-yeri .oyun-sira { white-space: nowrap; }
+.okey-sira-yeri .oyun-sira { white-space: nowrap; scale: var(--yazi, 1); }
 /* Okeyin menüsü sağ üstte: üstteki koltuğa (ortada) uzanmasın */
 @media (min-width: 761px) { .okey > .oyun-menu { max-width: calc(50% - 150px); } }
 .koltuk .okey-ceza { color: #ff8a7a; font-weight: 800; }
@@ -537,7 +539,17 @@ body:not(.okey-surukleme) .atilan:not(.kapali):hover .tas.kilitli.alttaki::after
   .okey-sahne { top: 0; height: var(--sahne-boy, 1060px); transform: translateX(-50%) scale(var(--olcek, 1)); transform-origin: 50% 0; }
   /* Ortalama "translate" ile: "transform" ölçekten sonra uygulanır, ortayı kaydırır */
   .istaka-alani { transform: none; translate: -50% 0; scale: var(--istaka-olcek, 1); transform-origin: 50% 100%; bottom: 8px; }
-  .oyun-koltuk.koltuk { scale: calc(0.82 / var(--olcek, 1)); }
+  .oyun-koltuk.koltuk { scale: calc(0.9 / var(--olcek, 1)); min-width: 170px; max-width: 215px; }
+  .oyun-koltuk.koltuk .oyun-koltuk-yazi b { font-size: 14px; }
+  .oyun-koltuk.koltuk .oyun-koltuk-yazi small { gap: 2px 7px; line-height: 1.25; }
+  /* Masanın üstündeki yazılar masayla küçülmesin: ölçeğin tersiyle büyür. Yer olsun diye etiketler yığının yanında;
+     sıra şeridi zaten ne yapılacağını söylediği için ipucu ve "Gösterge" yazısı çıkmaz */
+  .deste-sayi { font-size: calc(9px / var(--olcek, 1)); }
+  .gosterge small, .atilan-ipucu { display: none; }
+  .atilan-etiket { font-size: calc(11px / var(--olcek, 1)); }
+  .atilan.a3 .atilan-etiket { left: 92%; bottom: 50%; transform: translateY(50%); }
+  .atilan.a3:not(.alinabilir) .atilan-etiket { display: none; }
+  .atilan .tas.kilitli::after { font-size: 24px; bottom: -30px; }
   .oyun-koltuk.koltuk.k2 { left: calc(50% + var(--karsi-kay, 0px)); top: 14px; transform: none; translate: -50% 0; transform-origin: 50% 0; }
   .oyun-koltuk.koltuk.k1 { right: var(--yan-koltuk, -170px); transform-origin: 100% 50%; }
   .oyun-koltuk.koltuk.k3 { left: var(--yan-koltuk, -170px); transform-origin: 0 50%; }
@@ -562,10 +574,11 @@ body:not(.okey-surukleme) .atilan:not(.kapali):hover .tas.kilitli.alttaki::after
   .okey-sag-kose .okey-tus { min-height: 40px; padding: 4px 6px; font-size: 13px; line-height: 1.1; white-space: normal; border-radius: 14px; }
   .okey-sag-kose .okey-tus.ana { min-height: 44px; font-size: 15px; }
   .okey-sag-kose .gosterge-durum { padding: 4px 6px; font-size: 12px; border-radius: 12px; }
+  .istaka-per span { font-size: 16px; top: -15px; }
   .okey-sag-kose .ac-nedeni { font-size: 12px; line-height: 1.2; }
   .okey-sag-kose .yanci-bandi { font-size: 12px; padding: 6px 8px; border-radius: 12px; }
 }
-.yanci-sayi { font-size: 11px; color: #a7a7a7; margin-left: 4px; }
+.yanci-sayi { font-size: 12px; color: #b5b5b5; margin-left: 4px; }
 .yanci-bandi {
   padding: 6px 14px; border-radius: 999px; background: #7c5cff; color: #fff; font-weight: 800; font-size: 13px;
 }
@@ -631,7 +644,7 @@ body:not(.okey-surukleme) .atilan:not(.kapali):hover .tas.kilitli.alttaki::after
 .okey-tema-karti:hover { border-color: #3fb27f; }
 .okey-tema-karti.secili { border-color: var(--altin); box-shadow: 0 0 0 1px var(--altin), 0 0 14px rgba(243,195,74,.35); }
 .okey-tema-karti b { font-size: 13.5px; }
-.okey-tema-karti small { font-size: 11px; color: #93a59a; line-height: 1.3; }
+.okey-tema-karti small { font-size: 12px; color: #93a59a; line-height: 1.3; }
 .tema-sil { position: absolute; top: 4px; right: 6px; font-size: 12px; color: #ff8a7a; padding: 2px 5px; border-radius: 6px; background: rgba(0,0,0,.5); }
 /* Önizleme: çuha + ıstaka şeridi + dört küçük taş; temanın değişkenleri bu kutuya verilir */
 .tema-onizleme { position: relative; height: 74px; border-radius: 10px; overflow: hidden;

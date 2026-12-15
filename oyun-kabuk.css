@@ -62,7 +62,7 @@
 .oyun-koltuk.menu-acik { z-index: 60; }
 .oyun-koltuk-yazi { min-width: 0; display: grid; line-height: 1.2; }
 .oyun-koltuk-yazi b { font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.oyun-koltuk-yazi small { font-size: 11.5px; color: rgba(255, 255, 255, .62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.oyun-koltuk-yazi small { font-size: 12px; color: rgba(255, 255, 255, .62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .oyun-avatar { position: relative; width: 46px; height: 46px; display: grid; place-items: center; flex: none; }
 .oyun-avatar-ic {
@@ -190,7 +190,7 @@
 .oyun-ayar { display: grid; gap: 6px; font-weight: 800; color: rgba(255, 255, 255, .7); font-size: 13px; }
 .oyun-ayar select { height: 40px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .12); background: #0f0f11; color: #fff; padding: 0 12px; font: inherit; font-size: 14px; }
 .oyun-ayar small { color: rgba(255, 255, 255, .45); font-weight: 600; }
-.oyun-ayar-baslik { margin: 6px 0 -4px; font-size: 11.5px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; color: rgba(255, 255, 255, .4); }
+.oyun-ayar-baslik { margin: 6px 0 -4px; font-size: 12px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; color: rgba(255, 255, 255, .6); }
 
 /* ---------- oyun sonu ---------- */
 .oyun-sonu { display: grid; justify-items: center; gap: 12px; padding: 4px 0 6px; text-align: center; }
@@ -204,7 +204,7 @@
 .oyun-sonu-kisi b { font-size: 14px; color: #fff; }
 .oyun-sonu-alt { margin: 0; color: rgba(255, 255, 255, .7); }
 .oyun-sonu-ozet { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; width: 100%; margin: 4px 0 0; }
-.oyun-sonu-ozet dt { font-size: 11.5px; color: rgba(255, 255, 255, .5); font-weight: 700; }
+.oyun-sonu-ozet dt { font-size: 12px; color: rgba(255, 255, 255, .65); font-weight: 700; }
 .oyun-sonu-ozet dd { margin: 2px 0 0; font-size: 18px; font-weight: 900; color: #fff; }
 .oyun-sonu-ozet > dt { padding: 10px 10px 0; border-radius: 12px 12px 0 0; background: rgba(255, 255, 255, .05); }
 .oyun-sonu-ozet > dd { padding: 0 10px 10px; border-radius: 0 0 12px 12px; background: rgba(255, 255, 255, .05); }
@@ -232,7 +232,7 @@
   .oyun-avatar-ic { width: 30px; height: 30px; font-size: 13px; }
   .oyun-avatar.bos { width: 30px; height: 30px; margin: 3px; }
   .oyun-koltuk-yazi b { font-size: 12.5px; }
-  .oyun-koltuk-yazi small { font-size: 10.5px; }
+  .oyun-koltuk-yazi small { font-size: 12px; }
   .oyun-sira { padding: 6px 12px; }
   .oyun-sira-yazi { font-size: 12.5px; }
   .oyun-olay { font-size: 14px; padding: 10px 14px; }
@@ -264,7 +264,7 @@
   .oyun-avatar-ic .oyun-ikon { width: 16px; height: 16px; }
   .oyun-avatar.bos { width: 28px; height: 28px; margin: 3px; }
   .oyun-koltuk-yazi b { font-size: 12px; }
-  .oyun-koltuk-yazi small { font-size: 10px; }
+  .oyun-koltuk-yazi small { font-size: 12px; }
   .oyun-sira { padding: 4px 12px; gap: 3px; border-radius: 12px; }
   .oyun-sira-yazi { font-size: 12px; line-height: 1.25; }
   .oyun-sira-sure { width: min(200px, 50vw); height: 3px; }

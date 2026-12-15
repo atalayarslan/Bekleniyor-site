@@ -83,6 +83,7 @@
         istakaOlcek = Math.min((r.width - 248) / ISTAKA_EN, r.height * 0.42 / ISTAKA_BOY, 1);
         olcek = (r.height - ISTAKA_BOY * istakaOlcek) / 815;   // 815: masanın ön kenarı
         sahne.style.setProperty("--olcek", olcek);
+        sahne.style.setProperty("--yazi", 1);
         sahne.style.setProperty("--istaka-olcek", istakaOlcek / olcek);
         sahne.style.setProperty("--sahne-boy", r.height / olcek + "px");
         // Yan koltuklar ekranın kenarına yaslanır; karşıdaki, sağ üstteki menüye değmeyecek kadar sola kayar
@@ -92,6 +93,11 @@
         return;
       }
       olcek = istakaOlcek = Math.min(r.width / 1700, r.height / 1070, 1.25);   // yan koltuklar masanın dışında durur
+      // Pencere küçükken masa küçülür ama yazılar okunur kalsın: koltuklar, sıra şeridi ve düğmeler bu oranda büyütülür.
+      // Yan koltuklar büyürken (yer varsa) masaya değil dışarı doğru genişler.
+      const yazi = Math.min(1.4, Math.max(1, 0.93 / olcek));
+      sahne.style.setProperty("--yazi", yazi);
+      sahne.style.setProperty("--yan-koltuk", -170 - Math.max(0, Math.min((yazi - 1) * 450, r.width / 2 / olcek - 850)) + "px");
       sahne.style.setProperty("--olcek", olcek);
     }
     new ResizeObserver(sigdir).observe(kok);
