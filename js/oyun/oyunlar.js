@@ -6,7 +6,7 @@
 (function () {
   "use strict";
   const OYUN_TUSLARI = ["okeyTus", "bilardoTus"];
-  let ana = null, liste = null;
+  let ana = null, liste = null, yatayUyari = null;
 
   function kur() {
     const odaAdi = document.getElementById("odaAdi");
@@ -26,11 +26,17 @@
     for (const t of tuslar) {
       t.classList.add("oyun-satiri");
       // Oyun açılınca/kapanınca liste kapanır ve ana düğme güncellenir
-      t.addEventListener("click", () => { listeyiAc(false); setTimeout(guncelle, 0); });
+      // Telefonda oyun doğrudan yatay açılır (tarayıcı tam ekrana sadece dokunma anında izin verir)
+      t.addEventListener("click", () => {
+        listeyiAc(false);
+        if (tuslar.some((x) => x.classList.contains("acik"))) OyunKabugu.yatayAc(); else OyunKabugu.yatayKapat();
+        setTimeout(guncelle, 0);
+      });
       liste.append(t);
     }
     sarmal.append(ana, liste);
     odaAdi.after(sarmal);
+    yatayUyariKur(tuslar);
     ana.addEventListener("click", (e) => { e.stopPropagation(); listeyiAc(liste.hidden); });
     document.addEventListener("pointerdown", (e) => { if (!liste.hidden && !sarmal.contains(e.target)) listeyiAc(false); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") listeyiAc(false); });
@@ -38,6 +44,20 @@
     new MutationObserver(guncelle).observe(liste, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class"] });
     guncelle();
     return true;
+  }
+
+  // Telefon dikken oyunun yerinde durur (ne zaman görüneceği oyun-kabuk.css'te): ekranı biz çeviremiyorsak oyuncu çevirir
+  function yatayUyariKur(tuslar) {
+    const oda = document.getElementById("oda"), h = OyunKabugu.h;
+    if (!oda || yatayUyari) return;
+    yatayUyari = h("div", { sinif: "yatay-uyari" },
+      h("div", { sinif: "yatay-uyari-telefon", "aria-hidden": "true" }),
+      h("b", {}, "Telefonunu yan çevir"),
+      h("p", {}, "Oyunlar yatay ekranda oynanır. Dönmüyorsa telefonunun ekran döndürme kilidini kapat."),
+      h("div", { sinif: "yatay-uyari-tuslar" },
+        OyunKabugu.yatayOlur() ? h("button", { sinif: "oyun-tus ana", onclick: () => OyunKabugu.yatayAc() }, "Yatay aç") : null,
+        h("button", { sinif: "oyun-tus", onclick: () => { const t = tuslar.find((x) => x.classList.contains("acik")); if (t) t.click(); } }, "Oyunu kapat")));
+    oda.append(yatayUyari);
   }
 
   function listeyiAc(ac) {

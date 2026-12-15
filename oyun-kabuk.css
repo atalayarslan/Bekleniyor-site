@@ -281,7 +281,28 @@
   .oyun-sonu-kisi .oyun-avatar-ic { width: 40px; height: 40px; font-size: 16px; }
   .oyun-sonu-ozet dd { font-size: 15px; }
 }
+/* Telefon dik: oyunun yerinde "Telefonunu yan çevir" durur (tablet ve dar bilgisayar penceresi etkilenmez) */
+.yatay-uyari { display: none; }
+@media (orientation: portrait) and (pointer: coarse) and (max-width: 600px) {
+  .oda-gorunumu:is(.okey-acik, .bilardo-acik) .yatay-uyari {
+    position: absolute; inset: var(--ust) 0 var(--alt) 0; z-index: 34; padding: 24px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; color: #fff;
+  }
+  .oda-gorunumu:is(.okey-acik, .bilardo-acik) :is(.okey-katmani, .bilardo-katmani) { visibility: hidden; }
+  .oda-gorunumu:is(.okey-acik, .bilardo-acik) .simdi-calan { display: none; }
+}
+.yatay-uyari b { font-size: 20px; font-weight: 900; }
+.yatay-uyari p { margin: 0; max-width: 300px; font-size: 14px; line-height: 1.5; color: rgba(255, 255, 255, .75); }
+.yatay-uyari-tuslar { display: flex; gap: 10px; margin-top: 10px; }
+.yatay-uyari .oyun-tus { height: 46px; }
+.yatay-uyari-telefon {
+  width: 46px; height: 82px; margin-bottom: 14px; border: 3px solid #fff; border-radius: 10px;
+  animation: telefonCevir 2.6s ease-in-out infinite;
+}
+@keyframes telefonCevir { 0%, 25% { transform: rotate(0); } 55%, 90% { transform: rotate(90deg); } 100% { transform: rotate(0); } }
+
 @media (prefers-reduced-motion: reduce) {
+  .yatay-uyari-telefon { animation: none; transform: rotate(90deg); }
   .oyun-sira.benim, .oyun-pencere, .oyun-pencere-arka, .oyun-koltuk-menu { animation: none; }
   .oyun-konfeti { display: none; }
 }

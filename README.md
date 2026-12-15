@@ -103,7 +103,7 @@ Okey ve bilardo aynı ortak kabuğu (`js/oyun/kabuk.js`, `oyun-kabuk.css`) kulla
 ortadaki oyun alanıdır.
 
 - Masa sunucuda tutulur (Cloudflare Durable Object). Kurallar sunucuda uygulanır; tarayıcı sadece çizer.
-- Telefon yatay tutulduğunda ayrı bir düzen devreye girer; telefonda menüde "Tam ekran" düğmesi vardır.
+- Telefonda oyunlar yatay oynanır: oyun açılınca tam ekrana geçilip ekran yatay kilitlenir. Tarayıcı izin vermiyorsa (iPhone) dik ekranda oyun yerine "Telefonunu yan çevir" çıkar.
 - Oyun bitince galibiyetler sunucuda kaydedilir (sadece Google hesapları; botlar sayılmaz).
 - Görünüm (sadece çizim, oyunu etkilemez): okeyde taş/masa teması; bilardoda masa teması, ıstaka skini (sıradan,
   nadir, destansı, efsanevi; bazıları canlı) ve top seti. Bilardoda ıstakayı masadaki herkes görür (sunucu iletir);
@@ -129,7 +129,7 @@ Yayından önce hepsi tamam olmalı:
       `database.rules.json`'da `odaOyunlari` altına oyunun adı eklenir.
 - [ ] **Oyunlar düğmesi:** oyunun açma düğmesi `js/oyun/oyunlar.js` içindeki `OYUN_TUSLARI` listesine eklenir.
 - [ ] **Yerleşim:** oyun katmanı `#oda`'ya `<oyun>-acik` sınıfıyla açılır, diğer oyunu kapatır; bilgisayarda,
-      dik telefonda ve yatay telefonda (ör. 812×375) denenir.
+      yatay telefonda (ör. 812×375) denenir; dik telefonda "Telefonunu yan çevir" çıkmalıdır.
 - [ ] **Renk ve ikon:** vurgu her yerde `var(--oda-vurgu)`, üstündeki yazı `var(--oda-vurgu-yazi)`; ikonlar `K.ikon(...)`.
 
 ## 6. Güncelleme

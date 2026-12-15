@@ -323,6 +323,7 @@
         else mevcut.set(oge.dataset.id, oge);
       }
       const etiket = kutu.querySelector(".atilan-etiket");
+      if (etiket) etiket.hidden = !g.gosterge;   // el yokken masada yazı durmasın
       // --k: sondan kaçıncı; en son atılan yerinde kalır, ilk atılan açılınca en uçta
       yigin.forEach((tas, i) => {
         let oge = mevcut.get(tas.id);

@@ -127,6 +127,28 @@
     if (e.target.closest && e.target.closest(".okey-katmani, .bilardo-katmani") && !e.target.closest(".cubuk-tus")) odaCubuklari(false);
   }, true);
 
+  // ---------- telefonda yatay oyun ----------
+  // Telefonda oyunlar yan tutularak oynanır. Oyun açılırken tam ekrana geçilip ekran yatay kilitlenir (Android).
+  // Tarayıcı izin vermiyorsa (iPhone) dik ekranda oyunun yerine "Telefonunu yan çevir" çıkar (oyunlar.js).
+  const dokunmatik = !!window.matchMedia && matchMedia("(pointer: coarse)").matches;
+  const yatayOlur = () => dokunmatik && !!document.fullscreenEnabled && !!(screen.orientation && screen.orientation.lock);
+  let yatayiBizActik = false;
+  async function yatayAc() {
+    if (!dokunmatik || !document.fullscreenEnabled) return false;
+    try {
+      if (!document.fullscreenElement) { await document.documentElement.requestFullscreen({ navigationUI: "hide" }); yatayiBizActik = true; }
+      if (!(screen.orientation && screen.orientation.lock)) return false;
+      await screen.orientation.lock("landscape");
+      return true;
+    } catch (e) { return false; }
+  }
+  // Oyun kapanınca, tam ekranı oyun açtıysa çıkılır (kilit de onunla kalkar)
+  function yatayKapat() {
+    if (yatayiBizActik && document.fullscreenElement) document.exitFullscreen().catch(() => { });
+    yatayiBizActik = false;
+  }
+  document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) yatayiBizActik = false; });
+
   // ---------- kabuk ----------
   window.OyunKabugu = function (kok, secenek) {
     const oyun = (secenek && secenek.oyun) || "oyun";
@@ -223,20 +245,16 @@
     // tuslar: [{ ad: "ses"|"ayar"|"kural"|"bitir"|"kalk"|başka, yazi, ikon, is, ipucu, secili }]
     // Sıra her oyunda aynıdır: Ses · Ayarlar · Kurallar · oyuna özel · Oyunu bitir · Kalk
     const SIRA = { oda: -2, tamEkran: -1, ses: 0, ayar: 1, kural: 2, bitir: 8, kalk: 9 };
-    // Telefonda (dokunmatik) "Tam ekran": tarayıcı çubukları gizlenir, oyun bütün ekranı kullanır; Android'de
-    // ekran yatay kilitlenir (telefon yan tutulup oynanır). iPhone tam ekranı desteklemiyorsa düğme çıkmaz.
-    const dokunmatik = window.matchMedia && matchMedia("(pointer: coarse)").matches;
+    // Telefonda (dokunmatik) "Tam ekran": oyun açılırken kendiliğinden geçilir; çıkan oyuncu buradan geri döner.
+    // iPhone tam ekranı desteklemiyorsa düğme çıkmaz.
     function tamEkranTusu() {
       if (!dokunmatik || !document.fullscreenEnabled) return null;
       const acik = !!document.fullscreenElement;
       return {
         ad: "tamEkran", yazi: acik ? "Küçült" : "Tam ekran", ikon: acik ? "kucult" : "tamEkran", ipucu: acik ? "Tam ekrandan çık" : "Tam ekran (yatay)",
         is: async () => {
-          try {
-            if (document.fullscreenElement) { await document.exitFullscreen(); return; }
-            await document.documentElement.requestFullscreen({ navigationUI: "hide" });
-            if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(() => { });
-          } catch (e) { }
+          if (document.fullscreenElement) document.exitFullscreen().catch(() => { });
+          else yatayAc();
         }
       };
     }
@@ -314,12 +332,19 @@
 
     // ---------- pencereler ----------
     // tuslar: [{ yazi, is, ana, tehlikeli, soluk, oge }]; secenek: { genis, tam, kapaninca, sinif }
+    // Esc en üstteki pencereyi kapatır
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      const acik = [...kok.querySelectorAll(".oyun-pencere-arka")].pop();
+      if (acik && acik.kapat && acik.offsetParent) acik.kapat();
+    });
     function pencere(baslik, govde, tuslar, sec) {
       sec = sec || {};
       // ust: açık pencerenin üstünde açılır (ör. çetele penceresinde silme onayı); yoksa önceki pencere kapanır
       if (!sec.ust) kok.querySelectorAll(".oyun-pencere-arka").forEach((x) => x.remove());
       const arka = h("div", { sinif: "oyun-pencere-arka" + (sec.ust ? " ust" : "") });
       const kapat = () => { arka.remove(); if (sec.kapaninca) sec.kapaninca(); };
+      arka.kapat = kapat;
       arka.addEventListener("click", (e) => { if (e.target === arka) kapat(); });
       const tusOgeleri = (tuslar && tuslar.length ? tuslar : [{ yazi: "Kapat" }]).map((t) => t.oge || h("button", {
         sinif: "oyun-tus" + (t.ana ? " ana" : "") + (t.tehlikeli ? " tehlikeli" : "") + (t.soluk ? " soluk" : "") + (t.sinif ? " " + t.sinif : ""),
@@ -401,4 +426,5 @@
   window.OyunKabugu.ikon = ikon;
   window.OyunKabugu.h = h;
   window.OyunKabugu.sesAcik = sesAcik;
+  Object.assign(window.OyunKabugu, { yatayOlur, yatayAc, yatayKapat });
 })();
