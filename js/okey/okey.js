@@ -95,6 +95,8 @@
         oyunVar: !!((durum.el && !durum.el.bitti) || (durum.oyun && !durum.oyun.bitis)), oturuyorum: oturuyorum()
       });
       uygula();
+      // Yeni eli başka biri başlattıysa önceki elin sonuç penceresi masanın üstünde kalmasın
+      if (sonucPenceresi && durum.el && !durum.el.bitti) { sonucPenceresi.kapat(); sonucPenceresi = null; }
       for (const o of m.olaylar || []) if (o.tur === "elBitti") sonucuGoster(o.baslik);
     }).catch(() => { });
   }
@@ -381,6 +383,7 @@
   }
 
   // El bitince: o elin çetelesi. Oyun bittiyse ortak oyun sonu ekranı (kazananlar, özet, Rövanş) ve altında çetele.
+  let sonucPenceresi = null;
   function sonucuGoster(baslik) {
     if (!masa || !durum || !durum.oyun || !acik) return;
     const O = durum.oyun;
@@ -389,7 +392,7 @@
     if (!O.bitis) {
       if (oturuyorum()) tuslar.push({ yazi: "Sonraki el", ana: true, is: () => gonder({ t: "sonraki" }) });
       else tuslar.push({ yazi: "Kapat", ana: true });
-      masa.pencere(baslik, cetele, tuslar, true);
+      sonucPenceresi = masa.pencere(baslik, cetele, tuslar, true);
       return;
     }
     const onde = OkeyCetele.ondekiler(O);
@@ -404,7 +407,7 @@
     const ozet = [["El", String(O.eller.length)], ["Süre", Math.floor(sn / 60) + " dk"]];
     if (onde.length) ozet.push(["Kazanan puanı", String(toplam[onde[0]].top)]);
     tuslar.push(oturuyorum() ? { yazi: "Rövanş", ana: true, is: () => gonder({ t: "sonraki" }) } : { yazi: "Kapat", ana: true });
-    masa.kabuk.oyunSonu({
+    sonucPenceresi = masa.kabuk.oyunSonu({
       baslik: kazandim ? "Kazandın" : onde.length ? onde.map((s) => O.oyuncular[s].ad).join(", ") + " kazandı" : "Oyun bitti",
       kazandim, oyuncular, ozet, alt: baslik, ek: cetele, tuslar
     });

@@ -125,6 +125,8 @@
         oturan: durum.koltuklar.filter((x) => !x.bos).length, izleyici: durum.izleyici, oyunVar: oyunVar(), oturuyorum: oturuyorum()
       });
       uygula();
+      // Rövanşı başka biri başlattıysa önceki oyunun sonuç penceresi masanın üstünde kalmasın
+      if (sonucPenceresi && durum.oyun && !durum.oyun.bitti) { sonucPenceresi.kapat(); sonucPenceresi = null; }
       for (const o of m.olaylar || []) olayYazisi(o);
     }).catch(() => { });
   }
@@ -1029,6 +1031,7 @@
 
   // Oyunun başladığı an (süre özeti için); sonradan masaya gelen oyunun başı bilinmez
   const baslangiclar = {};
+  let sonucPenceresi = null;
   function sonucuGoster() {
     const O = durum.oyun;
     const benimTakim = oturuyorum() ? benimKoltugum() % 2 : null;
@@ -1044,7 +1047,7 @@
       const sn = Math.round((Date.now() - bas) / 1000);
       ozet.unshift(["Süre", Math.floor(sn / 60) + " dk " + (sn % 60) + " sn"]);
     }
-    K.oyunSonu({
+    sonucPenceresi = K.oyunSonu({
       baslik, kazandim, oyuncular, ozet, alt: O.neden || "",
       tuslar: oturuyorum() ? [{ yazi: "Kapat" }, { yazi: "Rövanş", ana: true, is: () => gonder({ t: "basla" }) }] : [{ yazi: "Kapat", ana: true }]
     });
