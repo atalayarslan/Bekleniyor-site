@@ -68,10 +68,30 @@
     const YATAY_TELEFON = window.matchMedia("(max-height: 520px) and (orientation: landscape)");
     YATAY_TELEFON.addEventListener("change", () => { if (g) ciz(g); });
 
+    // Telefon yatayken ıstaka ekranın altını kaplar; solunda koltuğum ile sıra şeridi, sağında düğmeler durur
+    // (ikisi de ölçeklenen sahnenin dışında, gerçek boyda)
+    const solKoltuk = h("div", {});
+    const solKose = h("div", { sinif: "okey-sol-kose" }, solKoltuk);
+    const sagKose = h("div", { sinif: "okey-sag-kose" });
+    let istakaOlcek = 1;   // ıstakadaki taşın ekrandaki ölçeği (telefonda masadan ayrı büyür)
+    const ISTAKA_EN = 764, ISTAKA_BOY = 182;
+
     function sigdir() {
       const r = kok.getBoundingClientRect();
       if (!r.width) return;
-      olcek = Math.min(r.width / 1700, r.height / 1070, 1.25);   // yan koltuklar masanın dışında durur
+      if (YATAY_TELEFON.matches) {
+        istakaOlcek = Math.min((r.width - 248) / ISTAKA_EN, r.height * 0.42 / ISTAKA_BOY, 1);
+        olcek = (r.height - ISTAKA_BOY * istakaOlcek) / 815;   // 815: masanın ön kenarı
+        sahne.style.setProperty("--olcek", olcek);
+        sahne.style.setProperty("--istaka-olcek", istakaOlcek / olcek);
+        sahne.style.setProperty("--sahne-boy", r.height / olcek + "px");
+        // Yan koltuklar ekranın kenarına yaslanır; karşıdaki, sağ üstteki menüye değmeyecek kadar sola kayar
+        sahne.style.setProperty("--yan-koltuk", 670 - (r.width / 2 - 8) / olcek + "px");
+        sahne.style.setProperty("--karsi-kay", Math.min(0, r.width / 2 - 458) / olcek + "px");
+        kok.style.setProperty("--kose-en", (r.width - ISTAKA_EN * istakaOlcek) / 2 - 14 + "px");
+        return;
+      }
+      olcek = istakaOlcek = Math.min(r.width / 1700, r.height / 1070, 1.25);   // yan koltuklar masanın dışında durur
       sahne.style.setProperty("--olcek", olcek);
     }
     new ResizeObserver(sigdir).observe(kok);
@@ -257,10 +277,18 @@
 
       KB.menu(g.menu || []);
       KB.sira({ benim: !!g.benimSiram, yazi: g.durumYazisi || "" });
-      // Telefon yatayken masa çok küçülür: sıra şeridi ölçeklenen masanın dışında, sol üst köşede durur
-      const kisaEkran = YATAY_TELEFON.matches;
-      if (kisaEkran) kok.append(siraYeri);
-      iskelet.ust.replaceChildren(...koltuklar, kisaEkran ? "" : siraYeri, istakaCiz());
+      const istakam = istakaCiz();
+      if (YATAY_TELEFON.matches) {
+        solKoltuk.replaceChildren(koltuklar.shift());
+        sagKose.replaceChildren(istakam.querySelector(".istaka-bandi"));
+        if (siraYeri.parentNode !== solKose) solKose.append(siraYeri);
+        if (!solKose.isConnected) kok.append(solKose, sagKose);
+        iskelet.ust.replaceChildren(...koltuklar, istakam);
+      } else {
+        solKose.remove();
+        sagKose.remove();
+        iskelet.ust.replaceChildren(...koltuklar, siraYeri, istakam);
+      }
       sigdir();
     }
 
@@ -429,8 +457,8 @@
           return h("div", { sinif: "istaka-alani" }, istaka, bant);
         }
         bant.append(...[
-          h("button", { sinif: "okey-tus", onclick: olaylar.seriDiz, title: "Serileri ve kütleri yan yana dizer" }, "Seri diz"),
-          h("button", { sinif: "okey-tus", onclick: olaylar.ciftDiz, title: "Çiftleri yan yana dizer" }, "Çift diz"),
+          h("button", { sinif: "okey-tus diz", onclick: olaylar.seriDiz, title: "Serileri ve kütleri yan yana dizer" }, "Seri diz"),
+          h("button", { sinif: "okey-tus diz", onclick: olaylar.ciftDiz, title: "Çiftleri yan yana dizer" }, "Çift diz"),
           a ? h("span", { sinif: "gosterge-durum", title: "Istakada yan yana duran geçerli perlerin toplamı" },
             a.acti ? (a.yeniPer ? "Konabilecek per var" : "Yeni per yok") : [
               "Seri ", h("b", { sinif: a.seri >= a.seriBaraj ? "tamam" : "" }, String(a.seri)), " / " + a.seriBaraj,
@@ -470,7 +498,7 @@
           if (Math.hypot(ev.clientX - bas.x, ev.clientY - bas.y) < 5) return;
           kopya = oge.cloneNode(true);
           kopya.classList.add("surukleniyor");
-          kopya.style.transform = "scale(" + olcek + ") rotate(-4deg)";
+          kopya.style.transform = "scale(" + istakaOlcek + ") rotate(-4deg)";
           kopya.style.transformOrigin = "0 0";
           document.body.append(kopya);
           sec(null);
@@ -518,7 +546,7 @@
       const ilk = taslar[0].getBoundingClientRect();
       const fark = { x: e.clientX - ilk.left, y: e.clientY - ilk.top };
       const kopya = h("div", { sinif: "per-surukleniyor" }, taslar.map((t) => t.cloneNode(true)));
-      kopya.style.transform = "scale(" + olcek + ") rotate(-2deg)";
+      kopya.style.transform = "scale(" + istakaOlcek + ") rotate(-2deg)";
       kopya.style.transformOrigin = "0 0";
       let hedef = null;
       const vurgula = (yeni) => {
@@ -578,7 +606,7 @@
       const w = oge.offsetWidth || 30;
       const y = oge.offsetHeight || 41;
       // Kaynak ya da hedef bir ıstaka/alan olabilir (taştan büyük); boyut taş boyunun makul aralığında tutulur
-      const boy = (kutu) => Math.min(Math.max(kutu.width / w, olcek * 0.6), olcek * 1.6);
+      const boy = (kutu) => Math.min(Math.max(kutu.width / w, olcek * 0.6), Math.max(olcek, istakaOlcek) * 1.6);
       const s1 = boy(a), s2 = boy(b);
       kap.style.left = a.left + a.width / 2 - w / 2 + "px";
       kap.style.top = a.top + a.height / 2 - y / 2 + "px";
@@ -607,7 +635,7 @@
 
     // Koltuğun üstünde yukarı süzülen puan (+101, −101)
     function puanUcur(koltuk, miktar) {
-      const kol = sahne.querySelector(`[data-koltuk="${koltuk}"]`);
+      const kol = kok.querySelector(`[data-koltuk="${koltuk}"]`);
       if (!kol) return;
       const oge = h("div", { sinif: "ucan-puan" + (miktar < 0 ? " eksi" : "") }, (miktar > 0 ? "+" : "−") + Math.abs(miktar));
       kol.append(oge);
