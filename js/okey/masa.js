@@ -464,6 +464,7 @@
               "Seri ", h("b", { sinif: a.seri >= a.seriBaraj ? "tamam" : "" }, String(a.seri)), " / " + a.seriBaraj,
               "  ·  Çift ", h("b", { sinif: a.cift >= a.ciftBaraj ? "tamam" : "" }, String(a.cift)), " / " + a.ciftBaraj
             ]) : null,
+          g.tuslar.ac.neden ? h("span", { sinif: "ac-nedeni" + (g.tuslar.ac.hazir ? " hazir" : "") }, g.tuslar.ac.neden) : null,
           // İşleme yalnız taşı pere sürükleyerek yapılır; hangi taşın işlenebildiği gösterilmez (işlek taşı oyuncu kendisi fark etmeli)
           h("button", { sinif: "okey-tus ana", disabled: !g.tuslar.ac.etkin, title: g.tuslar.ac.ipucu || "", onclick: olaylar.ac }, g.tuslar.ac.yazi)
         ].filter(Boolean));

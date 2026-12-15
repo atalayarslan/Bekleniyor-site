@@ -517,6 +517,8 @@ body:not(.okey-surukleme) .atilan:not(.kapali):hover .tas.kilitli.alttaki::after
 }
 .gosterge-durum b { color: #fff; }
 .gosterge-durum .tamam { color: #1db954; }
+.ac-nedeni { color: #ffc9a3; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }   /* "El aç" neden basılamıyor */
+.ac-nedeni.hazir { color: #5fdc8c; }
 
 /* Sıra şeridi (ortak kabuk) masanın ön kenarında, perlerin altında */
 .okey-sira-yeri {
@@ -560,6 +562,7 @@ body:not(.okey-surukleme) .atilan:not(.kapali):hover .tas.kilitli.alttaki::after
   .okey-sag-kose .okey-tus { min-height: 40px; padding: 4px 6px; font-size: 13px; line-height: 1.1; white-space: normal; border-radius: 14px; }
   .okey-sag-kose .okey-tus.ana { min-height: 44px; font-size: 15px; }
   .okey-sag-kose .gosterge-durum { padding: 4px 6px; font-size: 12px; border-radius: 12px; }
+  .okey-sag-kose .ac-nedeni { font-size: 12px; line-height: 1.2; }
   .okey-sag-kose .yanci-bandi { font-size: 12px; padding: 6px 8px; border-radius: 12px; }
 }
 .yanci-sayi { font-size: 11px; color: #a7a7a7; margin-left: 4px; }

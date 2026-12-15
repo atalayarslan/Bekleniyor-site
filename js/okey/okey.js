@@ -227,12 +227,19 @@
       // Açtığı türün dışındakini ancak masada o türle açmış başka biri varsa koyabilir (önce perler, çiftler sonraki basışta)
       const serbest = (tur) => E.acti[k] === tur || E.acti.some((x, i) => i !== k && x === tur);
       const yeni = serbest("seri") && seri.length ? seri : serbest("cift") ? cift : [];
-      return { acti: true, gruplar: yeni, yeniPer: yeni.length > 0 && kalan - yeni.reduce((t, x) => t + x.length, 0) >= 1 };
+      const yeniPer = yeni.length > 0 && kalan - yeni.reduce((t, x) => t + x.length, 0) >= 1;
+      return { acti: true, gruplar: yeni, yeniPer, engel: yeni.length && !yeniPer ? "Atacak bir taş kalmalı" : "" };
     }
     const seriBaraj = K.acmaBaraji(E.acilislar, "seri", k, a);
     const ciftBaraj = K.acmaBaraji(E.acilislar, "cift", k, a);
+    // Açmaya engel olan şey (düğmenin yanında yazar); açılabiliyorsa boş
+    const seriYeter = seri.length > 0 && (seriDeger >= seriBaraj || seriTas === kalan - 1);
+    const ciftYeter = cift.length >= ciftBaraj;
+    const engel = !seriYeter && !ciftYeter ? "Seriye " + (seriBaraj - seriDeger) + ", çifte " + (ciftBaraj - cift.length) + " eksik"
+      : !(seriYeter && icinde(seri)) && !(ciftYeter && icinde(cift)) ? "Soldan aldığın taş açtıklarında yok"
+        : "Atacak bir taş kalmalı";
     return {
-      acti: false, seri: seriDeger, cift: cift.length, seriBaraj, ciftBaraj, seriGruplar: seri, ciftGruplar: cift,
+      engel, acti: false, seri: seriDeger, cift: cift.length, seriBaraj, ciftBaraj, seriGruplar: seri, ciftGruplar: cift,
       seriOlur: seri.length && (seriDeger >= seriBaraj || seriTas === kalan - 1) && icinde(seri) && kalan - seriTas >= 1,
       ciftOlur: cift.length >= ciftBaraj && icinde(cift) && kalan - ciftTas >= 1
     };
@@ -271,6 +278,10 @@
     const benSiram = elVar && oturuyorum() && E.sira === k;
     // Seri/çift bilgisi sıra başkasındayken de görünür; düğmeler yalnız sıra bendeyken çalışır
     const a = elVar && oturuyorum() ? acilisDurumu() : null;
+
+    // "El aç" basılamıyorsa nedeni: önce elin eksiği, el hazırsa beklenen adım
+    const acilir = a && (a.acti ? a.yeniPer : a.seriOlur || a.ciftOlur);
+    const acNedeni = !a ? "" : !acilir ? a.engel : !benSiram ? "Hazır, sıranı bekle" : E.asama === "cek" ? "Hazır, önce taş çek" : "";
 
     let yazi;
     if (!E) yazi = oturan < 4 ? "Masa: " + oturan + "/4 · 4 kişi olunca oyun başlar" + (oturuyorum() ? " · boş koltuklara bot ekleyebilirsin" : "") :"Masa dolu · " + (oturuyorum() ? "'Oyunu başlat'a bas" : "oyun başlamak üzere");
@@ -334,7 +345,7 @@
       durumYazisi: yazi,
       acilis: a && (a.acti ? { acti: true, yeniPer: a.yeniPer } : a),
       tuslar: {
-        ac: { etkin: benSiram && E.asama === "at" && a && (a.acti ? a.yeniPer : a.seriOlur || a.ciftOlur), yazi: E && E.acti[k] ? "Per koy" : "El aç",
+        ac: { etkin: benSiram && E.asama === "at" && acilir, neden: acNedeni, hazir: !!acilir, yazi: E && E.acti[k] ? "Per koy" : "El aç",
           ipucu: "Istakada yan yana dizdiğin geçerli perler masaya konur" }
       },
       koltuklar, menu, benim, kaldirabilir: yetkiliMi
