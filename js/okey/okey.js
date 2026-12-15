@@ -307,20 +307,9 @@
     return sonuc;
   }
 
-  // Okeyi yanlışlıkla atmak 101 ceza: önce sorulur (eldeki son taşsa bitiştir, sorulmaz)
+  // Hamleden önce "emin misin" diye sorulmaz: gerçek masadaki gibi hata yapılabilir (okey atan cezasını yer)
   function tasAt(id) {
-    const E = durum && durum.el;
-    if (E && E.yandanId === id) { gonder({ t: "geriBirak" }); return; }
-    const tas = E && yuvalar.find((t) => t && t.id === id);
-    const atabilirim = E && !E.bitti && E.sira === benimKoltugum() && E.asama === "at" && !E.yandanId;
-    if (tas && atabilirim && K.okeyMi(tas, E.okey) && benimTaslarim().length > 1) {
-      masa.kabuk.onayla({
-        baslik: "Okeyi atıyorsun", evet: "Yine de at", metin: "Okey atmak " + ayar().ceza + " ceza yazdırır.",
-        is: () => gonder({ t: "at", id })
-      });
-      return;
-    }
-    gonder({ t: "at", id });
+    gonder(durum && durum.el && durum.el.yandanId === id ? { t: "geriBirak" } : { t: "at", id });
   }
 
   // ---------- çizim ----------

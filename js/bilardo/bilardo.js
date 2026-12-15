@@ -168,13 +168,15 @@
     ses("istaka", v.atis.guc * 1500 + 200);
     return new Promise((bitti) => {
       const s = F.Benzetim(v.once, v.atis);
-      oynatilan = { s };
+      // Geciken bir kare sonraki atış başladıktan sonra gelebilir: her atış yalnız kendini ilerletir ve bitirir
+      // (yoksa yeni atışı yarıda keser, kuyruk sonsuza dek bekler ve masa donar)
+      const bu = oynatilan = { s };
       let onceki = performance.now();
       let yedek = null;
-      const son = () => { clearInterval(yedek); oynatmayiBitir = null; oynatilan = null; bitti(); };
+      const son = () => { if (oynatilan !== bu) return; clearInterval(yedek); oynatmayiBitir = null; oynatilan = null; bitti(); };
       oynatmayiBitir = () => { while (!s.bitti && s.t < 60) s.adim(); son(); };
       const ilerle = (simdi) => {
-        if (!oynatilan) return;
+        if (oynatilan !== bu) return;
         const gecen = Math.min(0.1, (simdi - onceki) / 1000);
         onceki = simdi;
         const hedef = s.t + gecen;
@@ -183,7 +185,7 @@
         tuvalCiz();
         if (s.bitti) son();
       };
-      const kare = (simdi) => { ilerle(simdi); if (oynatilan) requestAnimationFrame(kare); };
+      const kare = (simdi) => { ilerle(simdi); if (oynatilan === bu) requestAnimationFrame(kare); };
       requestAnimationFrame(kare);
       // Tarayıcı kare vermiyorsa (görünmeyen pencere) zamanlayıcıyla ilerle; atış yine gerçek sürede biter
       yedek = setInterval(() => { if (performance.now() - onceki > 150) ilerle(performance.now()); }, 100);
