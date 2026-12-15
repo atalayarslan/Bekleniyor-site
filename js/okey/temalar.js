@@ -195,7 +195,7 @@
         h("div", { sinif: "tema-satir" }, ad,
           // Kaydet: açık olan kendi temanın üzerine yazar (hazır temalar değişmez)
           h("button", {
-            sinif: "okey-tus ana", type: "button", disabled: !kendiTemam,
+            sinif: "oyun-tus ana", type: "button", disabled: !kendiTemam,
             title: kendiTemam ? "Bu temanın üzerine kaydet" : "Hazır tema değiştirilemez; 'Çoğalt ve kaydet' ile kendi kopyanı yap",
             onclick: () => {
               const guncel = Object.assign({}, t, { id: secili.id, ad: benzersizAd(ad.value.trim(), secili.id), aciklama: "Kendi temam" });
@@ -205,19 +205,19 @@
           }, "Kaydet"),
           // Çoğalt ve kaydet: değişikliklerle yeni bir tema
           h("button", {
-            sinif: "okey-tus" + (kendiTemam ? "" : " ana"), type: "button", onclick: () => {
+            sinif: "oyun-tus" + (kendiTemam ? "" : " ana"), type: "button", onclick: () => {
               if (temalarim().length >= TEMA_SINIRI) { hata.textContent = "En fazla " + TEMA_SINIRI + " tema kaydedebilirsin; önce birini sil (✕)."; return; }
               const yeni = Object.assign({}, t, { id: "ozel-" + Date.now().toString(36), ad: benzersizAd(ad.value.trim()), aciklama: "Kendi temam" });
               yaz("okeyTemalarim", [...temalarim(), yeni]);
               temaSec(yeni);
             }
           }, "Çoğalt ve kaydet"),
-          h("button", { sinif: "okey-tus", type: "button", onclick: () => { uygula(secili); ciz(); } }, "Vazgeç")),
+          h("button", { sinif: "oyun-tus", type: "button", onclick: () => { uygula(secili); ciz(); } }, "Vazgeç")),
         h("div", { sinif: "tema-satir" }, h("span", { sinif: "tema-etiket" }, "Paylaşım kodu"), kodAlani,
-          h("button", { sinif: "okey-tus", type: "button", onclick: () => { kodAlani.select(); navigator.clipboard && navigator.clipboard.writeText(kodAlani.value); } }, "Kopyala")),
+          h("button", { sinif: "oyun-tus", type: "button", onclick: () => { kodAlani.select(); navigator.clipboard && navigator.clipboard.writeText(kodAlani.value); } }, "Kopyala")),
         h("div", { sinif: "tema-satir" }, yapistir,
           h("button", {
-            sinif: "okey-tus", type: "button", onclick: () => {
+            sinif: "oyun-tus", type: "button", onclick: () => {
               const gelen = koddan(yapistir.value);
               if (!gelen) { hata.textContent = "Bu kod okunamadı."; return; }
               if (temalarim().length >= TEMA_SINIRI) { hata.textContent = "En fazla " + TEMA_SINIRI + " tema kaydedebilirsin; önce birini sil (✕)."; return; }

@@ -620,7 +620,7 @@
     ]], ["Taşları oynatma", [
       "Taşa dokun, kalksın. Sonra boş bir yuvaya dokunursan oraya gider, 'Attığın' alanına dokunursan atılır, masadaki bir pere dokunursan işlenir.",
       "Aynısını sürükleyerek de yapabilirsin. Çift tık taşı doğrudan atar, sağ tık taşı yatırır.",
-      "Klavye: ok tuşları taş seçer, Shift + ← → seçili taşı kaydırır, Enter atar. D desteden çeker, S soldan alır, A eli açar, Z dizmeyi geri alır, Esc seçimi bırakır."
+      "Klavye: ok tuşları taş seçer, Shift + ← → seçili taşı kaydırır, Enter atar. Taşı işlemek için P ile masadaki peri seç, Enter'a bas. D desteden çeker, S soldan alır, A eli açar, Z dizmeyi geri alır, Esc seçimi bırakır."
     ]]]);
   }
 

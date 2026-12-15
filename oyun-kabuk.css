@@ -287,7 +287,7 @@
   .oyun-pencere-ust { padding: 12px 16px 4px; }
   .oyun-pencere-ust h3 { font-size: 16px; }
   .oyun-pencere-tuslar { padding: 8px 16px 12px; }
-  .oyun-tus { height: 34px; padding: 0 14px; font-size: 13px; }
+  .oyun-tus { height: 40px; padding: 0 16px; font-size: 14px; }
   .oyun-sonu { gap: 6px; }
   .oyun-sonu-kupa { width: 42px; height: 42px; }
   .oyun-sonu-kupa .oyun-ikon { width: 24px; height: 24px; }

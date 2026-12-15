@@ -89,6 +89,7 @@
         // Yan koltuklar ekranın kenarına yaslanır
         sahne.style.setProperty("--yan-koltuk", 670 - (r.width / 2 - 8) / olcek + "px");
         kok.style.setProperty("--kose-en", (r.width - ISTAKA_EN * istakaOlcek) / 2 - 14 + "px");
+        yanKoltukEni(0.9 / olcek);
         return;
       }
       olcek = istakaOlcek = Math.min(r.width / 1700, r.height / 1070, 1.25);   // yan koltuklar masanın dışında durur
@@ -98,6 +99,20 @@
       sahne.style.setProperty("--yazi", yazi);
       sahne.style.setProperty("--yan-koltuk", -170 - Math.max(0, Math.min((yazi - 1) * 450, r.width / 2 / olcek - 850)) + "px");
       sahne.style.setProperty("--olcek", olcek);
+      yanKoltukEni(yazi);
+    }
+    // Yan koltukların eni: ekranın kenarından rakip ıstakasına kadar olan boşluk (koltuk ıstakanın üstüne binmesin)
+    function yanKoltukEni(koltukOlcek) {
+      const s = sahne.getBoundingClientRect();
+      const bosluk = [];
+      const sol = iskelet.istakalar[3].getBoundingClientRect(), sag = iskelet.istakalar[1].getBoundingClientRect();
+      if (sol.width) bosluk.push(sol.left - s.left);
+      if (sag.width) bosluk.push(s.right - sag.right);
+      if (!bosluk.length) { sahne.style.removeProperty("--yan-en"); sahne.classList.remove("yan-dar"); return; }
+      const yan = parseFloat(sahne.style.getPropertyValue("--yan-koltuk"));
+      const en = ((Math.min(...bosluk) - 6) / olcek - yan) / koltukOlcek;
+      sahne.style.setProperty("--yan-en", Math.max(120, en) + "px");
+      sahne.classList.toggle("yan-dar", !YATAY_TELEFON.matches && en < 190);
     }
     new ResizeObserver(sigdir).observe(kok);
 
@@ -132,10 +147,17 @@
 
     function sec(id) {
       seciliId = id;
+      if (id == null) perSec(null);
       for (const oge of sahne.querySelectorAll(".istaka .tas")) oge.classList.toggle("secili", oge.dataset.id === id);
       sahne.classList.toggle("tas-secili", id != null);
     }
-    // Klavye: oklar taş seçer, Shift+←/→ seçili taşı kaydırır, Enter atar, D desteden çeker, S soldan alır,
+    // Klavyeyle işlenecek per. Hangi taşın işlendiği söylenmez: bütün perler sırayla gezilir
+    function perSec(oge) {
+      for (const p of sahne.querySelectorAll(".per.klavye-hedef")) p.classList.remove("klavye-hedef");
+      if (oge) oge.classList.add("klavye-hedef");
+    }
+    // Klavye: P seçili taş için masadaki perleri gezer (Shift+P geri), Enter o pere işler; oklar taş seçer,
+    // Shift+←/→ seçili taşı kaydırır, Enter atar, D desteden çeker, S soldan alır,
     // A eli açar, Z dizmeyi geri alır, Esc bırakır
     document.addEventListener("keydown", (e) => {
       if (!g || !g.gosterge || g.bitti || g.benim.saltOkunur || !kok.offsetParent || e.ctrlKey || e.altKey || e.metaKey) return;
@@ -164,13 +186,20 @@
         if (en != null) sec(yuvalar[en].id);
       } else if (e.key === "Enter") {
         if (seciliId == null || e.repeat || (e.target.closest && e.target.closest("button, a, [tabindex]"))) return;
-        const id = seciliId;
+        const id = seciliId, per = sahne.querySelector(".per.klavye-hedef");
         if (g.benimSiram && g.asama === "at") sec(null);
-        olaylar.tasAt(id);
+        if (per) birakildi(id, per);
+        else olaylar.tasAt(id);
+      } else if (e.key.toLowerCase() === "p" && seciliId != null) {
+        const perler = [...sahne.querySelectorAll(".per")];
+        if (!perler.length) return;
+        const simdi = perler.findIndex((p) => p.classList.contains("klavye-hedef"));
+        perSec(perler[simdi < 0 ? (e.shiftKey ? perler.length - 1 : 0) : (simdi + (e.shiftKey ? -1 : 1) + perler.length) % perler.length]);
       } else if (e.key.toLowerCase() === "d" && cek) olaylar.desteCek();
       else if (e.key.toLowerCase() === "s" && cek && g.atilanlar[3].length) olaylar.soldanAl();
       else if (e.key.toLowerCase() === "a" && g.tuslar.ac.etkin && !e.repeat) olaylar.ac();
       else if (e.key.toLowerCase() === "z" && g.geriAlinir) olaylar.dizmeyiGeriAl();
+      else if (e.key === "Escape" && sahne.querySelector(".per.klavye-hedef")) perSec(null);
       else if (e.key === "Escape" && seciliId != null) sec(null);
       else return;
       e.preventDefault();
@@ -494,19 +523,19 @@
       const bant = h("div", { sinif: "istaka-bandi" });
       if (b.yanciBandi) {
         bant.append(h("span", { sinif: "yanci-bandi" }, "👁 " + b.yanciBandi),
-          b.donulebilir ? h("button", { sinif: "okey-tus", onclick: olaylar.masayaDon }, "Yanından kalk") : "");
+          b.donulebilir ? h("button", { sinif: "oyun-tus", onclick: olaylar.masayaDon }, "Yanından kalk") : "");
       } else {
         const a = g.acilis;
         if (g.bitti) {
           // sonrakiYazi: null ise düğme yok (masa dolmadı); verilmezse "Sonraki el"
-          bant.append(g.sonrakiYazi === null ? "" : h("button", { sinif: "okey-tus ana", onclick: olaylar.sonrakiEl }, g.sonrakiYazi || "Sonraki el"),
-            h("button", { sinif: "okey-tus", onclick: olaylar.cetele }, "Çetele"));
+          bant.append(g.sonrakiYazi === null ? "" : h("button", { sinif: "oyun-tus ana", onclick: olaylar.sonrakiEl }, g.sonrakiYazi || "Sonraki el"),
+            h("button", { sinif: "oyun-tus", onclick: olaylar.cetele }, "Çetele"));
           return h("div", { sinif: "istaka-alani" }, istaka, bant);
         }
         bant.append(...[
-          h("button", { sinif: "okey-tus diz", onclick: olaylar.seriDiz, title: "Serileri ve kütleri yan yana dizer" }, "Seri diz"),
-          h("button", { sinif: "okey-tus diz", onclick: olaylar.ciftDiz, title: "Çiftleri yan yana dizer" }, "Çift diz"),
-          g.geriAlinir ? h("button", { sinif: "okey-tus diz geri-al", onclick: olaylar.dizmeyiGeriAl, title: "Istakanı dizmeden önceki hâline getirir" }, "Geri al") : null,
+          h("button", { sinif: "oyun-tus diz", onclick: olaylar.seriDiz, title: "Serileri ve kütleri yan yana dizer" }, "Seri diz"),
+          h("button", { sinif: "oyun-tus diz", onclick: olaylar.ciftDiz, title: "Çiftleri yan yana dizer" }, "Çift diz"),
+          g.geriAlinir ? h("button", { sinif: "oyun-tus diz geri-al", onclick: olaylar.dizmeyiGeriAl, title: "Istakanı dizmeden önceki hâline getirir" }, "Geri al") : null,
           a ? h("span", { sinif: "gosterge-durum", title: "Istakada yan yana duran geçerli perlerin toplamı" },
             a.acti ? (a.yeniPer ? "Konabilecek per var" : "Yeni per yok") : [
               "Seri ", h("b", { sinif: a.seri >= a.seriBaraj ? "tamam" : "" }, String(a.seri)), " / " + a.seriBaraj,
@@ -514,7 +543,7 @@
             ]) : null,
           g.tuslar.ac.neden ? h("span", { sinif: "ac-nedeni" + (g.tuslar.ac.hazir ? " hazir" : "") }, g.tuslar.ac.neden) : null,
           // İşleme yalnız taşı pere sürükleyerek yapılır; hangi taşın işlenebildiği gösterilmez (işlek taşı oyuncu kendisi fark etmeli)
-          h("button", { sinif: "okey-tus ana", disabled: !g.tuslar.ac.etkin, title: g.tuslar.ac.ipucu || "", onclick: olaylar.ac }, g.tuslar.ac.yazi)
+          h("button", { sinif: "oyun-tus ana", disabled: !g.tuslar.ac.etkin, title: g.tuslar.ac.ipucu || "", onclick: olaylar.ac }, g.tuslar.ac.yazi)
         ].filter(Boolean));
       }
       return h("div", { sinif: "istaka-alani" }, istaka, bant);
