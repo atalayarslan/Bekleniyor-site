@@ -55,7 +55,7 @@ assert.strictEqual(oyuncular[1].durum.el.taslar.length, 21);
 const ids = (o) => o.durum.el.taslar.map((t) => t.id).sort().join();
 assert.notStrictEqual(ids(oyuncular[0]), ids(oyuncular[1]));
 assert.strictEqual(ids(izleyici), ids(oyuncular[2]), "yancı oturduğu oyuncunun taşlarını görmeli");
-assert.ok(!JSON.stringify(oyuncular[1].durum).includes(oyuncular[0].durum.el.taslar[0].id) ||
+assert.ok(!JSON.stringify(oyuncular[1].durum).includes(JSON.stringify(oyuncular[0].durum.el.taslar[0].id)) ||
   oyuncular[1].durum.el.atilanlar.flat().some((t) => t.id === oyuncular[0].durum.el.taslar[0].id), "başkasının taşı görünmemeli");
 adim("dağıtım 22/21/21/21; herkes sadece kendi taşını, yancı Ali'nin taşını görüyor");
 

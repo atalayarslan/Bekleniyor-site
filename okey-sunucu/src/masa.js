@@ -16,6 +16,10 @@ const YONETICI = "erayaksuhome@outlook.com";
 const DB = "https://bekleniyor-e16eb-default-rtdb.europe-west1.firebasedatabase.app";
 const KOLTUK_BEKLEME = 120 * 1000;   // bağlantısı kopanın koltuğu bu kadar onun için tutulur
 const BOT_BEKLEME = 1600;            // botun sırası gelince oynamadan önce bekleme (ms)
+// Masada açılmış per varken ve bir insan atılan taşın işlek olduğunu fark edebilecekken botlar bu kadar bekler: hem
+// sırası gelen bot oynamadan, hem botlar işleği göstermeden önce. Taş işlek olsa da olmasa da aynı süredir;
+// yoksa botun duraksaması "bu taş işlek" demek olurdu.
+const ISLEK_BEKLEME = 4000;
 const BOT_ADLARI = ["Bot Ayşe", "Bot Mehmet", "Bot Zeynep", "Bot Can"];
 
 const yeniMasa = () => ({
@@ -112,7 +116,10 @@ export class OkeyMasasi {
   alarmKur() {
     const m = this.m;
     const zamanlar = [];
-    if (m.el && !m.el.bitti) zamanlar.push(m.el.sureBitis);
+    if (m.el && !m.el.bitti) {
+      zamanlar.push(m.el.sureBitis);
+      if (m.el.islekBak) zamanlar.push(m.el.islekBak);
+    }
     else for (const x of m.koltuklar) if (x && !x.bot && x.ayrildi) zamanlar.push(x.ayrildi + KOLTUK_BEKLEME);
     if (zamanlar.length) this.ctx.storage.setAlarm(Math.max(Date.now(), Math.min(...zamanlar)));
     else this.ctx.storage.deleteAlarm();
@@ -379,7 +386,7 @@ export class OkeyMasasi {
   // Sıradakinin süresi: oyuncuya tur süresi, bota kısa bir bekleme (bot da bu alarmla oynar)
   sureyiKur() {
     const E = this.m.el;
-    E.sureBitis = Date.now() + (this.botMu(E.sira) ? BOT_BEKLEME : this.m.ayar.sure * 1000);
+    E.sureBitis = Date.now() + (this.botMu(E.sira) ? (E.asama === "cek" && this.islegiInsanGorebilir() ? ISLEK_BEKLEME : BOT_BEKLEME) : this.m.ayar.sure * 1000);
     this.alarmKur();
   }
 
@@ -389,11 +396,17 @@ export class OkeyMasasi {
     this.olaylar = [];
     let degisti = this.kopuklariIsle();
     const E = this.m.el;
+    // İnsanlara tanınan süre doldu, işleği kimse göstermedi: botlar gösterir
+    if (E && !E.bitti && E.islekBak && Date.now() >= E.islekBak - 30) {
+      this.botlarIslekBakar();
+      if (this.olaylar.length) degisti = true;
+    }
     // Süre tam dolunca oynanır (ekrandaki halka bittiği an); alarm birkaç ms erken çalarsa yeniden kurulur
     if (E && !E.bitti && Date.now() >= E.sureBitis - 30) {
       const k = E.sira;
       const bot = this.botMu(k);
       if (!bot) this.olaylar.push({ tur: "sure", k });
+      else this.botlarIslekBakar();   // taşı bot soldan almadan önce
       if (bot) this.botOyna(k); else this.otomatik(k);
       if (!E.bitti && E.sira === k) this.sureyiKur();   // hamle bir sebeple olmadıysa masa takılı kalmasın
       degisti = true;
@@ -581,13 +594,34 @@ export class OkeyMasasi {
     this.ceza(s.atan, ayar.ceza, "İşlek taş attı");
   }
 
-  // Botlar işlek taşı hemen fark edip gösterir (eşli oyunda takım arkadaşınınkini göstermez)
+  // Son atılan taşı gösterebilecek (atan dışında, masada oturan ve bağlı) bir insan var mı
+  islegiInsanGorebilir() {
+    const E = this.m.el;
+    if (!E.sonAtilan || E.sonAtilan.gosterildi || !E.perler.length) return false;
+    const bagli = new Set(this.baglilar().map((x) => x.ben.kim));
+    return this.m.koltuklar.some((x, i) => x && !x.bot && i !== E.sonAtilan.atan && bagli.has(x.kim));
+  }
+
+  // Taş atılınca: işlekse bunu fark edebilecek insan varken botlar bekler (E.islekBak), yoksa hemen gösterirler.
+  // "islek" sunucuda kalır, görünüme konmaz.
+  islegiIsaretle(tas) {
+    const E = this.m.el;
+    E.islekBak = null;
+    E.sonAtilan.islek = !K.okeyMi(tas, E.okey) && E.perler.length > 0 && K.islekMi(tas, E.perler, E.okey, this.ayar());
+    if (!E.sonAtilan.islek) return;
+    if (this.islegiInsanGorebilir()) E.islekBak = Date.now() + ISLEK_BEKLEME;
+    else this.botlarIslekBakar();
+  }
+
+  // Botlar işlek taşı gösterir (eşli oyunda takım arkadaşınınkini göstermez). Taş atıldığı anda işlek olmalı
+  // (sonradan açılan pere uyduysa atanın suçu yok) ve hâlâ yerde durmalı.
   botlarIslekBakar() {
     const E = this.m.el;
     const s = E.sonAtilan;
-    if (!s || s.gosterildi) return;
+    E.islekBak = null;
+    if (!s || s.gosterildi || !s.islek) return;
     const tas = E.atilanlar[s.atan][E.atilanlar[s.atan].length - 1];
-    if (!tas || K.okeyMi(tas, E.okey)) return;
+    if (!tas || tas.id !== s.tasId || K.okeyMi(tas, E.okey)) return;
     const ayar = this.ayar();
     const perNo = E.perler.findIndex((p) => K.isle(p, tas, E.okey, ayar) || K.okeyDegistir(p, tas, E.okey, ayar));
     if (perNo < 0) return;
@@ -678,6 +712,7 @@ export class OkeyMasasi {
     if (i < 0) return "Bu taş elinde değil";
     const sonTas = el.length === 1;
     if (sonTas && !E.acti[k]) return "Açmadan bitemezsin";
+    this.botlarIslekBakar();   // önceki taşın gösterilme süresi doluyor: insan göstermediyse botların son fırsatı
     const [tas] = el.splice(i, 1);
     E.atilanlar[k].push(tas);
     this.olaylar.push({ tur: "at", k, tas });
@@ -689,7 +724,9 @@ export class OkeyMasasi {
       return this.elBitti(k, { okey: K.okeyMi(tas, E.okey), cift: E.acti[k] === "cift", elden: E.buTurActi });
     }
     if (K.okeyMi(tas, E.okey)) this.ceza(k, K.ceza("okeyAtma", tas, E.okey, this.ayar()), "Okey attı");
-    this.botlarIslekBakar();
+    // Deste bittiyse el hemen kapanır; işlek cezası orada yazılır ya da botlar şimdi gösterir
+    this.islegiIsaretle(tas);
+    if (!E.deste.length) this.botlarIslekBakar();
     // Ortada taş kalmadıysa (son taşı bu oyuncu çekip attı) sıra bir sonrakine geçmez: el hemen biter
     if (!E.deste.length) return this.desteBitti();
     this.siradaki();

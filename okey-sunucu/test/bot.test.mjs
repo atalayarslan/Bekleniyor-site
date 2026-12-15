@@ -46,13 +46,13 @@ await bekle(400);
 assert.ok(ben.durum.el && !ben.durum.el.bitti, "el başlamadı");
 ben.gonder({ t: "botCikar", koltuk: 2 });
 await bekle(300);
-assert.ok(ben.hatalar.some((h) => h.startsWith("El sürerken bot çıkarılamaz")));
-adim("el başladı; el sürerken bot çıkarılamadı");
+assert.ok(ben.durum.koltuklar[2].bot && ben.durum.koltuklar[2].cikacak, "çıkarılan bot el sonuna kadar oynamalı");
+adim("el başladı; el sürerken çıkarılan bot el sonunda kalkmak üzere işaretlendi");
 
 // Ben sırası gelince çekip son taşı atarım; botlar kendi oynar. Bir ara izleyici 3. koltuktaki botun yerine oturur.
 const bas = Date.now();
 let devraldi = false, benimTur = 0;
-while (!ben.durum.el.bitti && Date.now() - bas < 240000) {
+while (!ben.durum.el.bitti && Date.now() - bas < 480000) {
   const d = ben.durum.el;
   if (!devraldi && benimTur === 3) { izleyici.gonder({ t: "otur", koltuk: 3 }); devraldi = true; await bekle(300); }
   const oyuncu = d.sira === 0 ? ben : devraldi && d.sira === 3 ? izleyici : null;
