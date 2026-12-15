@@ -40,19 +40,45 @@ try {
         -ArgumentList @("-I", "-W", "ignore", "`"$PSScriptRoot\sunucu.py`"") -PassThru -WindowStyle Hidden
     # Hızlı tünel: hesap ve alan adı gerekmez, her açılışta yeni bir *.trycloudflare.com adresi verir.
     # Sadece 127.0.0.1:8790'daki akış sunucusunu dışarıya açar; bilgisayarda port açılmaz, ev IP'si gizli kalır.
-    $tunel = Start-Process -FilePath (Join-Path $klasor "cloudflared.exe") `
-        -ArgumentList @("tunnel", "--no-autoupdate", "--url", "http://127.0.0.1:8790", "--logfile", "`"$gunluk`"") `
-        -PassThru -WindowStyle Hidden
-
+    # Cloudflare bazen adresi vermiyor (yoğunluk, zaman aşımı) ve cloudflared hemen kapanıyor: aralıklarla yeniden
+    # denenir. cloudflared kapanış hatasını günlük dosyasına değil ekrana yazdığı için o çıktı ayrıca saklanır.
+    $hataGunlugu = Join-Path $klasor "tunel-hata.log"
+    $ciktiGunlugu = Join-Path $klasor "tunel-cikti.log"
     $adres = $null
-    for ($i = 0; $i -lt 60 -and -not $adres; $i++) {
-        Start-Sleep -Seconds 1
-        if (Test-Path $gunluk) {
-            $bulunan = Select-String -Path $gunluk -Pattern 'https://[a-z0-9-]+\.trycloudflare\.com' | Select-Object -First 1
-            if ($bulunan) { $adres = $bulunan.Matches[0].Value }
+    $sonHata = ""
+    $beklemeler = @(5, 15, 30, 60)
+    for ($deneme = 1; $deneme -le 5 -and -not $adres; $deneme++) {
+        if (Test-Path $gunluk) { Remove-Item $gunluk -Force -ErrorAction SilentlyContinue }
+        $tunel = Start-Process -FilePath (Join-Path $klasor "cloudflared.exe") `
+            -ArgumentList @("tunnel", "--no-autoupdate", "--url", "http://127.0.0.1:8790", "--logfile", "`"$gunluk`"") `
+            -RedirectStandardError $hataGunlugu -RedirectStandardOutput $ciktiGunlugu -PassThru -WindowStyle Hidden
+        for ($i = 0; $i -lt 60 -and -not $adres; $i++) {
+            Start-Sleep -Seconds 1
+            if (Test-Path $gunluk) {
+                # api.trycloudflare.com hata satırlarında geçer, tünelin adresi değildir
+                $bulunan = Select-String -Path $gunluk -Pattern 'https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com' | Select-Object -First 1
+                if ($bulunan) { $adres = $bulunan.Matches[0].Value }
+            }
+            if (-not $adres -and $tunel.HasExited) { break }
+        }
+        if ($adres) { break }
+        if (-not $tunel.HasExited) { Stop-Process -Id $tunel.Id -Force -ErrorAction SilentlyContinue }
+        Start-Sleep -Milliseconds 500
+        $ciktilar = @($ciktiGunlugu, $hataGunlugu) | Where-Object { Test-Path $_ }
+        if ($ciktilar) {
+            $satir = Get-Content $ciktilar -Encoding UTF8 | Where-Object { $_ -match 'ERR|error|failed' } | Select-Object -Last 1
+            if ($satir) { $sonHata = [string]$satir }
+        }
+        if ($deneme -lt 5) {
+            $sn = $beklemeler[$deneme - 1]
+            Write-Host "Cloudflare tünel adresi vermedi ($deneme. deneme). $sn saniye sonra yeniden denenecek..." -ForegroundColor Yellow
+            if ($sonHata) { Write-Host "  $sonHata" -ForegroundColor DarkGray }
+            Start-Sleep -Seconds $sn
         }
     }
-    if (-not $adres) { throw "Tünel açılamadı. İnternet bağlantısını kontrol et ve tekrar dene." }
+    if (-not $adres) {
+        throw "Tünel 5 denemede açılamadı. Birkaç dakika sonra tekrar dene.`nCloudflare'in verdiği hata: $(if ($sonHata) { $sonHata } else { 'yok (cevap gelmedi)' })"
+    }
 
     # Tünel hazır olana kadar birkaç saniye bekle, sonra siteyi adresle aç
     Start-Sleep -Seconds 4
