@@ -35,13 +35,22 @@
   function tasOgesi(tas, okey, ek = {}) {
     const okeyMi = K.okeyMi(tas, okey);
     const sinif = ["tas", tas.sahte ? "sahte" : "r" + tas.r, okeyMi && "okey", ek.kucuk && "kucuk", ek.sinif].filter(Boolean).join(" ");
-    return h("div", { sinif, veri: { id: tas.id }, title: tasAdi(tas, okey) },
+    return h("div", { sinif, veri: { id: tas.id }, title: tasAdi(tas, okey), role: "img", "aria-label": tasAdi(tas, okey) },
       h("span", { sinif: "sayi" }, tas.sahte ? "♣" : String(tas.n)), h("span", { sinif: "nokta" }));
   }
 
   function tasAdi(tas, okey) {
     if (tas.sahte) return "Sahte okey (" + K.RENK_ADLARI[okey.r] + " " + okey.n + ")";
     return K.RENK_ADLARI[tas.r] + " " + tas.n + (K.okeyMi(tas, okey) ? " · OKEY" : "");
+  }
+
+  // Perin kısa adı: "Mavi 4-5-6", "8-8-8", uzunsa "Kırmızı 5…12"
+  function perAdi(per, okey) {
+    const asil = per.taslar.filter((t) => !t.sahte && !K.okeyMi(t, okey));
+    const tekRenk = asil.length && asil.every((t) => t.r === asil[0].r);
+    const sayilar = per.taslar.map((t) => K.okeyMi(t, okey) ? "okey" : t.sahte ? okey.n : t.n);
+    const kisa = sayilar.length > 4 && sayilar[0] !== "okey" && sayilar[sayilar.length - 1] !== "okey";
+    return (tekRenk ? K.RENK_ADLARI[asil[0].r] + " " : "") + (kisa ? sayilar[0] + "…" + sayilar[sayilar.length - 1] : sayilar.join("-"));
   }
 
   window.OkeyMasa = function (kok, olaylar) {
@@ -73,6 +82,57 @@
     const solKoltuk = h("div", {});
     const solKose = h("div", { sinif: "okey-sol-kose" }, solKoltuk);
     const sagKose = h("div", { sinif: "okey-sag-kose" });
+    // Ekran okuyucuya seçilen taşı ve peri söyler (görünmez)
+    const sesli = h("div", { sinif: "okey-sesli", role: "status" });
+    kok.append(sesli);
+
+    // Telefonda masadaki perler küçük kalır: masaya dokununca (ya da düğmeyle) ıstakanın üstünde büyük açılır.
+    // Taş buradaki bir pere dokunarak ya da sürükleyerek işlenir; son atılan taş da buradan pere sürüklenip gösterilir.
+    const BUYUK_OLCEK = 0.7;
+    let perlerAcik = false;
+    const perListe = h("div", { sinif: "per-buyuk-liste" });
+    const perBilgi = h("div", { sinif: "per-buyuk-bilgi" });
+    const perBuyuk = h("section", { sinif: "per-buyuk", "aria-label": "Masadaki perler" },
+      h("div", { sinif: "per-buyuk-ust" }, h("b", {}, "Perler"), perBilgi,
+        h("button", { sinif: "oyun-tus", onclick: () => perleriAc(false) }, "Kapat")), perListe);
+    const perTusu = h("button", { sinif: "oyun-tus per-buyut", onclick: () => perleriAc(true) }, "Perleri büyüt");
+    perListe.addEventListener("click", (e) => {
+      const per = e.target.closest("[data-per]");
+      if (!per || seciliId == null || sonSurukleme()) return;
+      const id = seciliId;
+      if (g.benimSiram && g.asama === "at") sec(null);
+      birakildi(id, per);
+    });
+    function perleriAc(ac) { perlerAcik = ac; perleriCiz(); }
+    function perleriCiz() {
+      const olur = YATAY_TELEFON.matches && g && g.perler.length > 0;
+      if (!olur) perlerAcik = false;
+      if (olur && !perlerAcik) kok.append(perTusu); else perTusu.remove();
+      if (!perlerAcik) { perBuyuk.remove(); return; }
+      const kaydirma = perListe.scrollTop;
+      const satirlar = [0, 1, 2, 3].map((k) => {
+        const perler = g.perler.map((per, i) => [per, i]).filter(([per]) => per.sahip === k);
+        return perler.length ? h("div", { sinif: "per-buyuk-satir" }, h("span", {}, g.koltuklar[k].ad || "Boş koltuk"),
+          h("div", {}, perler.map(([per, i]) => h("div", { sinif: "per", veri: { per: i }, role: "button", "aria-label": perAdi(per, g.okey) },
+            per.taslar.map((t) => tasOgesi(t, g.okey, { kucuk: true })))))) : null;
+      });
+      // Başkasının son attığı taş başlıkta durur (liste kaysa da elde); işlek olsa da olmasa da görünür, ipucu değildir
+      const son = g.gosterilebilir && g.atilanlar[g.gosterilebilir.yigin].find((t) => t.id === g.gosterilebilir.tasId);
+      if (son) {
+        const oge = tasOgesi(son, g.okey, { kucuk: true });
+        oge.addEventListener("pointerdown", (e) => islekSurukle(e, oge, BUYUK_OLCEK));
+        perBilgi.replaceChildren(h("small", {}, "Son atılan"), oge, h("small", {}, "İşlekse pere sürükle"));
+      } else perBilgi.replaceChildren(h("small", {}, "İşlemek için taşa, sonra pere dokun"));
+      perListe.replaceChildren(...satirlar.filter(Boolean));
+      if (!perBuyuk.isConnected) kok.append(perBuyuk);
+      perListe.scrollTop = kaydirma;
+    }
+    // Fare/parmak altındaki bırakma yeri. Büyük perler açıksa arkasında kalan masa sayılmaz.
+    function hedefBul(x, y, secici) {
+      let altta = document.elementsFromPoint(x, y);
+      if (altta.some((o) => o.closest(".per-buyuk"))) altta = altta.filter((o) => o.closest(".per-buyuk"));
+      return altta.map((o) => o.closest(secici)).find(Boolean) || null;
+    }
     let istakaOlcek = 1;   // ıstakadaki taşın ekrandaki ölçeği (telefonda masadan ayrı büyür)
     const ISTAKA_EN = 764, ISTAKA_BOY = 182;
 
@@ -89,6 +149,8 @@
         // Yan koltuklar ekranın kenarına yaslanır
         sahne.style.setProperty("--yan-koltuk", 670 - (r.width / 2 - 8) / olcek + "px");
         kok.style.setProperty("--kose-en", (r.width - ISTAKA_EN * istakaOlcek) / 2 - 14 + "px");
+        kok.style.setProperty("--istaka-en", ISTAKA_EN * istakaOlcek + "px");
+        kok.style.setProperty("--istaka-boy", ISTAKA_BOY * istakaOlcek + "px");
         yanKoltukEni(0.9 / olcek);
         return;
       }
@@ -148,18 +210,26 @@
     function sec(id) {
       seciliId = id;
       if (id == null) perSec(null);
+      else {
+        const tas = g.benim.yuvalar.find((t) => t && t.id === id);
+        if (tas) sesli.textContent = tasAdi(tas, g.okey) + " seçildi";
+      }
       for (const oge of sahne.querySelectorAll(".istaka .tas")) oge.classList.toggle("secili", oge.dataset.id === id);
       sahne.classList.toggle("tas-secili", id != null);
     }
     // Klavyeyle işlenecek per. Hangi taşın işlendiği söylenmez: bütün perler sırayla gezilir
     function perSec(oge) {
       for (const p of sahne.querySelectorAll(".per.klavye-hedef")) p.classList.remove("klavye-hedef");
-      if (oge) oge.classList.add("klavye-hedef");
+      if (oge) {
+        oge.classList.add("klavye-hedef");
+        sesli.textContent = "Per: " + perAdi(g.perler[Number(oge.dataset.per)], g.okey);
+      }
     }
     // Klavye: P seçili taş için masadaki perleri gezer (Shift+P geri), Enter o pere işler; oklar taş seçer,
     // Shift+←/→ seçili taşı kaydırır, Enter atar, D desteden çeker, S soldan alır,
     // A eli açar, Z dizmeyi geri alır, Esc bırakır
     document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && perlerAcik && !kok.querySelector(".oyun-pencere-arka")) { perleriAc(false); return; }
       if (!g || !g.gosterge || g.bitti || g.benim.saltOkunur || !kok.offsetParent || e.ctrlKey || e.altKey || e.metaKey) return;
       if (kok.querySelector(".oyun-pencere-arka") || document.querySelector("#pencere:not([hidden])")) return;
       if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable='true']")) return;
@@ -206,6 +276,13 @@
     });
     // Seçili taş varken masaya dokunma: hedefse taş oraya gider, değilse seçim kalkar
     sahne.addEventListener("click", (e) => {
+      // Telefonda perler dokunulamayacak kadar küçük: masaya dokunmak onları büyütür (seçili taş seçili kalır)
+      if (YATAY_TELEFON.matches && g && g.perler.length && !sonSurukleme() && e.target.closest(".masa") &&
+        !e.target.closest(".atilan") && !(e.target.closest(".deste") && g.benimSiram && g.asama === "cek")) {
+        e.stopPropagation();
+        perleriAc(true);
+        return;
+      }
       if (seciliId == null || e.target.closest(".istaka .tas, .istaka-bandi, .istaka-per-tut")) return;
       const id = seciliId;
       const geri = id === g.benim.yandanId ? ", [data-atilan='3']" : "";
@@ -227,6 +304,7 @@
       const desteCekilebilir = g.benimSiram && g.asama === "cek";
       const deste = h("div", {
         sinif: "deste" + (desteCekilebilir ? " parlak" : ""), title: "Desteden çek · " + g.desteSayisi + " taş kaldı", veri: { hedef: "deste" },
+        role: "button", "aria-label": "Desteden çek, " + g.desteSayisi + " taş kaldı", "aria-disabled": desteCekilebilir ? "false" : "true",
         onclick: () => desteCekilebilir && olaylar.desteCek()
       });
       // Deste: üst üste kapalı taşlar (yüksekliği kalan taşla azalır)
@@ -365,6 +443,7 @@
         iskelet.ust.replaceChildren(...koltuklar, siraYeri, istakam);
       }
       sigdir();
+      perleriCiz();
     }
 
     // Atılan taş yığını yerinde güncellenir: yığından sadece sondan taş alınır ve sona taş eklenir; var olan taş
@@ -381,7 +460,7 @@
         (yigin.length > 1 && g.atilanlarGorunur !== false ?(k === 0 || k === 3 ? " · " : "") + "Üstüne gel: atılan " + yigin.length + " taşı gör" : "");
 
       let ipucu = kutu.querySelector(".atilan-ipucu");
-      if (atabilirim && !yigin.length && !ipucu) kutu.prepend(ipucu = h("div", { sinif: "atilan-ipucu" }, "Atmak için taşa, sonra buraya dokun"));
+      if (atabilirim && !yigin.length && !ipucu) kutu.prepend(ipucu = h("div", { sinif: "atilan-ipucu" }, "Taşa, sonra buraya dokun"));
       else if (ipucu && !(atabilirim && !yigin.length)) ipucu.remove();
 
       const ids = new Set(yigin.map((t) => t.id));
@@ -414,7 +493,7 @@
     // sunucuya bildirilir (işlek mi değil mi orada karar verilir). Sürükleme sonrası yığına tıklama sayılmaz.
     let surukBitti = 0;
     const sonSurukleme = () => Date.now() - surukBitti < 300;
-    function islekSurukle(e, oge) {
+    function islekSurukle(e, oge, boy) {
       if (e.button !== 0) return;
       e.stopPropagation();
       const kutu = oge.getBoundingClientRect();
@@ -432,14 +511,14 @@
           if (Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 5) return;
           kopya = oge.cloneNode(true);
           kopya.classList.add("surukleniyor");
-          kopya.style.transform = "scale(" + olcek + ") rotate(-4deg)";
+          kopya.style.transform = "scale(" + (boy || olcek) + ") rotate(-4deg)";
           kopya.style.transformOrigin = "0 0";
           document.body.append(kopya);
           document.body.classList.add("okey-surukleme");
         }
         kopya.style.left = ev.clientX - fark.x + "px";
         kopya.style.top = ev.clientY - fark.y + "px";
-        vurgula(document.elementsFromPoint(ev.clientX, ev.clientY).map((x) => x.closest("[data-per]")).find(Boolean) || null);
+        vurgula(hedefBul(ev.clientX, ev.clientY, "[data-per]"));
       };
       const birak = () => {
         removeEventListener("pointermove", hareket);
@@ -460,15 +539,15 @@
 
     // İşlek gösterilen per bir an kırmızı parlar
     function islekVurgula(perNo) {
-      const per = sahne.querySelector(`[data-per="${perNo}"]`);
-      if (!per) return;
-      per.classList.add("islek-gosterildi");
-      setTimeout(() => per.classList.remove("islek-gosterildi"), 1800);
+      for (const per of kok.querySelectorAll(`[data-per="${perNo}"]`)) {
+        per.classList.add("islek-gosterildi");
+        setTimeout(() => per.classList.remove("islek-gosterildi"), 1800);
+      }
     }
     function istakaCiz() {
       const b = g.benim;
       const okey = g.okey;
-      const istaka = h("div", { sinif: "istaka" + (b.saltOkunur ? " salt-okunur" : "") });
+      const istaka = h("div", { sinif: "istaka" + (b.saltOkunur ? " salt-okunur" : ""), role: "group", "aria-label": b.saltOkunur ? "Istaka" : "Istakan" });
       // Geçerli perlerin çerçeveleri: perin bir taşının üstüne gelince çevresi sarı parlar, puanı görünür
       const perIcin = new Map();   // yuva -> çerçeve
       for (let s = 0; s < 2; s++) {
@@ -586,8 +665,7 @@
         kopya.style.left = ev.clientX - fark.x + "px";
         kopya.style.top = ev.clientY - fark.y + "px";
         document.body.classList.add("okey-surukleme");   // sürüklerken atılan taş yığınları açılmasın
-        const altta = document.elementsFromPoint(ev.clientX, ev.clientY);
-        vurgula(altta.map((x) => x.closest("[data-yuva], [data-hedef='at'], [data-per]" + (tas.id === g.benim.yandanId ? ", [data-atilan='3']" : ""))).find(Boolean) || null);
+        vurgula(hedefBul(ev.clientX, ev.clientY, "[data-yuva], [data-hedef='at'], [data-per]" + (tas.id === g.benim.yandanId ? ", [data-atilan='3']" : "")));
       };
       const birak = (ev) => {
         removeEventListener("pointermove", hareket);
@@ -744,6 +822,6 @@
       perAlani: (k) => sahne.querySelector(".per-alani.p" + k)
     };
 
-    return { ciz, sureGuncelle, ucur, bildir, puanUcur, pencere, oge, h, tasOgesi, islekVurgula, kabuk: KB };
+    return { ciz, sureGuncelle, ucur, bildir, puanUcur, pencere, oge, h, tasOgesi, tasAdi, perAdi, islekVurgula, kabuk: KB };
   };
 })();

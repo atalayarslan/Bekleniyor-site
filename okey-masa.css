@@ -281,7 +281,8 @@
 .tas-secili .atilan.a0.acik { box-shadow: inset 0 0 0 3px rgba(243,195,74,.8); background: rgba(243,195,74,.12); cursor: pointer; }
 .atilan.a0.acik.hedef { box-shadow: inset 0 0 0 3px rgba(243,195,74,.95); background: rgba(243,195,74,.18); }
 .atilan.a0 .atilan-etiket { right: calc(50% + 30px); bottom: 50%; transform: translateY(50%); }   /* taşın solunda: üstüne binmesin */
-.atilan-ipucu { position: absolute; top: 10px; font-size: 13px; font-weight: 800; color: rgba(255,255,255,.55); pointer-events: none; }
+.okey-sesli { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.atilan-ipucu { position: absolute; top: 8px; font-size: calc(12.5px * var(--yazi, 1)); white-space: nowrap; font-weight: 800; color: rgba(255,255,255,.75); pointer-events: none; }
 .atilan.a1 { right: 118px; top: 4px; }       /* sağdakinin: sağ üst */
 .atilan.a2 { left: 118px; top: 4px; }        /* karşıdakinin: sol üst */
 .atilan.a3 { left: 118px; bottom: 16px; width: 100px; height: 110px; }   /* soldakinin: sol alt — benim alabileceğim */
@@ -575,11 +576,40 @@ body:not(.okey-surukleme) .atilan:not(.kapali):hover .tas.kilitli.alttaki { box-
   .okey-sag-kose .istaka-bandi > * { grid-column: 1 / -1; text-align: center; }
   .okey-sag-kose .istaka-bandi > .diz { grid-column: auto; }
   .okey-sag-kose .istaka-bandi > .geri-al { grid-column: 1 / -1; }
-  .okey-sag-kose .oyun-tus { height: auto; min-height: 40px; padding: 4px 6px; font-size: 13px; line-height: 1.1; white-space: normal; border-radius: 14px; }
+  .okey-sag-kose .oyun-tus { height: auto; min-height: 44px; padding: 4px 6px; font-size: 13px; line-height: 1.1; white-space: normal; border-radius: 14px; }
   .okey-sag-kose .oyun-tus.ana { min-height: 44px; font-size: 15px; }
   .okey-sag-kose .gosterge-durum { padding: 4px 6px; font-size: 12px; border-radius: 12px; }
   .istaka-per span { font-size: 16px; top: -15px; }
   .okey-sag-kose .ac-nedeni { font-size: 12px; line-height: 1.2; }
+  /* "Geri al" çıkınca yer kalmaz: eksiği zaten söyleyen yazı kalır, sayaç gizlenir */
+  .okey-sag-kose .istaka-bandi:has(.geri-al):has(.ac-nedeni) .gosterge-durum { display: none; }
+
+  /* Olay bildirimi üstte, karşıdakinin koltuğunun yerinde: "Attığın" ve perler açıkta kalsın */
+  .okey .oyun-olay { top: 4px; max-width: 58%; transform: translate(-50%, -8px); }
+  .okey .oyun-olay.gorunur { transform: translate(-50%, 0); }
+
+  /* Masadaki perler büyük: ıstakanın üstünde, onun eninde. Köşelerdeki sıra şeridi ve düğmeler açıkta kalır */
+  .per-buyut {
+    position: absolute; left: 50%; translate: -50% 0; bottom: calc(var(--istaka-boy) + 14px); z-index: 20;
+    height: 32px; padding: 0 14px; font-size: 13px; background: rgba(14,14,16,.8);
+  }
+  .per-buyut::after { content: ""; position: absolute; inset: -6px; }
+  .per-buyuk {
+    position: absolute; left: 50%; translate: -50% 0; top: 4px; bottom: calc(var(--istaka-boy) + 12px); width: var(--istaka-en); z-index: 40;
+    display: grid; grid-template-rows: auto minmax(0, 1fr); border-radius: 16px; overflow: hidden;
+    background: var(--kece-2, #12503a); border: 1px solid rgba(255,255,255,.2); box-shadow: 0 16px 40px rgba(0,0,0,.6); color: #fff;
+  }
+  .per-buyuk-ust { display: flex; align-items: center; gap: 10px; padding: 4px 4px 4px 14px; background: rgba(0,0,0,.35); }
+  .per-buyuk-ust b { font-size: 14px; font-weight: 900; white-space: nowrap; }
+  .per-buyuk-bilgi { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+  .per-buyuk-ust small { font-size: 12px; color: rgba(255,255,255,.8); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .per-buyuk-liste { overflow-y: auto; overscroll-behavior: contain; padding: 8px 10px; display: grid; gap: 6px; align-content: start; }
+  .per-buyuk-satir { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 8px; align-items: center; }
+  .per-buyuk-satir > span { font-size: 12px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; }
+  .per-buyuk-satir > div { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .per-buyuk .tas { zoom: .7; touch-action: auto; }
+  .per-buyuk .per-buyuk-bilgi .tas { flex: none; touch-action: none; cursor: grab; }
+  .per-buyuk .per { background: rgba(0,0,0,.2); padding: 4px 4px 6px; flex-wrap: wrap; cursor: pointer; }
   .okey-sag-kose .yanci-bandi { font-size: 12px; padding: 6px 8px; border-radius: 12px; }
 }
 .yanci-sayi { font-size: 12px; color: #b5b5b5; margin-left: 4px; }

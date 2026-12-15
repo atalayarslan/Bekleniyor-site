@@ -132,8 +132,10 @@
         else if (o.tur === "sure") masa.bildir(ad(o.k) + ": süre doldu, otomatik oynandı");
         else if (o.tur === "islekGosterildi") {
           masa.islekVurgula(o.per);
-          masa.bildir(ad(o.k) + " gösterdi: " + ad(o.atan) + " işlek taş attı", "ceza");
-          await new Promise((r) => setTimeout(r, 1400));   // ceza yazısından önce okunsun
+          const E = durum.el, per = E && E.perler[o.per];
+          masa.bildir(ad(o.k) + " gösterdi: " + ad(o.atan) + " işlek attı" +
+            (per ? " (" + masa.tasAdi(o.tas, E.okey) + " → " + masa.perAdi(per, E.okey) + ")" : ""), "ceza");
+          await new Promise((r) => setTimeout(r, 2200));   // ceza yazısından önce okunsun
         }
         else if (o.tur === "islekDegil") masa.bildir(ad(o.k) + " gösterdi ama taş o pere işlenmiyor (ceza yok)");
         else if (o.tur === "bilgi" || o.tur === "cikarildi") masa.bildir(o.metin);
@@ -619,6 +621,7 @@
       "7 ya da daha çok çiftle açan olursa diğer herkese (eşlide iki rakibe) 101 ceza yazılır."
     ]], ["Taşları oynatma", [
       "Taşa dokun, kalksın. Sonra boş bir yuvaya dokunursan oraya gider, 'Attığın' alanına dokunursan atılır, masadaki bir pere dokunursan işlenir.",
+      "Telefonda masaya ya da 'Perleri büyüt'e dokun: perler büyük açılır, taşı oradan işlersin. Son atılan taşı da oradan bir pere sürükleyip gösterebilirsin.",
       "Aynısını sürükleyerek de yapabilirsin. Çift tık taşı doğrudan atar, sağ tık taşı yatırır.",
       "Klavye: ok tuşları taş seçer, Shift + ← → seçili taşı kaydırır, Enter atar. Taşı işlemek için P ile masadaki peri seç, Enter'a bas. D desteden çeker, S soldan alır, A eli açar, Z dizmeyi geri alır, Esc seçimi bırakır."
     ]]]);

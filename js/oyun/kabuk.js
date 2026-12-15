@@ -307,11 +307,13 @@
     let sonBenim = false;
     function sira(o) {
       if (!siraKutu) {
-        siraKutu = h("div", { sinif: "oyun-sira" }, h("span", { sinif: "oyun-sira-yazi" }), h("i", { sinif: "oyun-sira-sure" }, h("i")));
+        siraKutu = h("div", { sinif: "oyun-sira" }, h("span", { sinif: "oyun-sira-yazi", role: "status" }), h("i", { sinif: "oyun-sira-sure" }, h("i")));
         (o.yer || kok).prepend(siraKutu);
       }
       siraKutu.classList.toggle("benim", !!o.benim);
-      siraKutu.querySelector(".oyun-sira-yazi").textContent = o.yazi || "";
+      // Aynı yazı yeniden yazılmaz: ekran okuyucu her çizimde baştan okumasın
+      const yaziOgesi = siraKutu.querySelector(".oyun-sira-yazi");
+      if (yaziOgesi.textContent !== (o.yazi || "")) yaziOgesi.textContent = o.yazi || "";
       sureCizgisi(o.oran);
       if (o.benim && !sonBenim) { sesCal("sira"); sekmeUyarisi(true); }
       if (!o.benim && sonBenim) sekmeUyarisi(false);
@@ -364,7 +366,7 @@
         sinif: "oyun-tus" + (t.ana ? " ana" : "") + (t.tehlikeli ? " tehlikeli" : "") + (t.soluk ? " soluk" : "") + (t.sinif ? " " + t.sinif : ""),
         onclick: () => { kapat(); if (t.is) t.is(); }
       }, t.yazi));
-      arka.append(h("div", { sinif: "oyun-pencere" + (sec.tam ? " tam" : sec.genis ? " genis" : "") + (sec.sinif ? " " + sec.sinif : ""), role: "dialog" },
+      arka.append(h("div", { sinif: "oyun-pencere" + (sec.tam ? " tam" : sec.genis ? " genis" : "") + (sec.sinif ? " " + sec.sinif : ""), role: "dialog", "aria-modal": "true", "aria-label": baslik },
         h("div", { sinif: "oyun-pencere-ust" }, h("h3", {}, baslik),
           h("button", { sinif: "oyun-pencere-kapat", title: "Kapat", "aria-label": "Kapat", onclick: kapat }, ikon("kapat"))),
         h("div", { sinif: "oyun-pencere-govde" }, govde),
