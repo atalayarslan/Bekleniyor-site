@@ -195,6 +195,15 @@
     uygula();
   }
 
+  // Klavyeyle taşıma: taş yanındaki yuvayla yer değiştirir
+  function tasDegis(id, hedef) {
+    const kaynak = yeriBul(id);
+    if (!oturuyorum() || kaynak < 0 || hedef < 0 || hedef >= YUVA) return;
+    [yuvalar[kaynak], yuvalar[hedef]] = [yuvalar[hedef], yuvalar[kaynak]];
+    yeniId = null;
+    uygula();
+  }
+
   // Istakadaki bir peri (bas..son yuvaları) bütün olarak taşır; hedef, perin ilk taşının gideceği yuva. Satır sonuna
   // taşıyorsa per sola çekilir. Gideceği yuvalarda başka taş varsa taşınmaz (per yerinde kalır).
   function perTasi(bas, son, hedef) {
@@ -556,22 +565,30 @@
   }
 
   function kurallariGoster() {
-    const { h } = masa;
-    masa.pencere("Kurallar (kısa)", h("div", {}, ...[
+    masa.kabuk.kurallar("Kurallar", [["Sıra ve soldan alma", [
       "Sıra saat yönünün tersine döner. Taşını sağına atarsın; solundakinin attığını alabilirsin.",
       "Soldan aldığın taşla o tur açmak (açtıysan işlemek) zorundasın. Denemek için alabilirsin: vazgeçersen taşa çift tıkla ya da sola geri sürükle, ceza yok; sonra desteden çek. Elinde ikizi varsa ikiziyle açmak da olur.",
       "Soldan aldığın taşla elini açarsan taşı atana taşın 10 katı ceza yazılır. Elini önceden açtıysan soldan alıp per koyman ya da işlemen ceza yazdırmaz.",
+      "Ortadaki gösterge alınamaz; göstergeyle çift yapılmaz."
+    ]], ["El açma", [
       "Açmak için yan yana dizdiğin geçerli perlerin toplamı en az 101 (ya da 5 çift). Katlamalı: senden önce açanın puanını geçmelisin.",
       "Seri 13'te biter: 12-13-1 geçmez, 1-2-3 geçer.",
       "Açtığın türün dışındakini (seri açtıysan çift, çift açtıysan per) ancak masada o türle açmış başka biri varsa koyabilirsin.",
-      "7 ya da daha çok çiftle açan olursa diğer herkese (eşlide iki rakibe) 101 ceza yazılır.",
-      "Masadaki bir perdeki okeyin yerine asıl taşı koyup okeyi alabilirsin; perin sahibine ceza yazılmaz.",
-      "İşlek taş (masadaki bir pere uyan taş) atılırsa ceza kendiliğinden yazılmaz: kime atıldıysa onun sırası bitene kadar masadaki herkes (eşlide takım arkadaşı da, botlar da) taşı yığından bir pere sürükleyip gösterebilir. Gerçekten işlekse atana 101 ceza yazılır ve o taş artık kimse tarafından alınamaz. İşlek değilse bir şey olmaz. Kimse fark etmezse açmış biri o taşı alıp işleyebilir.",
-      "Son taşını işlek atan da bitirir; el sonunda 101 işlek cezası yazılır. El deste bitince kapanırsa son atılan taş işlekse onu atana da yazılır.",
+      "Masadaki bir perdeki okeyin yerine asıl taşı koyup okeyi alabilirsin; perin sahibine ceza yazılmaz."
+    ]], ["İşlek taş", [
+      "İşlek, masadaki bir pere uyan taştır. Atılırsa ceza kendiliğinden yazılmaz, birinin fark etmesi gerekir.",
+      "Kime atıldıysa onun sırası bitene kadar masadaki herkes (eşlide takım arkadaşı da, botlar da) taşı yığından bir pere sürükleyip gösterebilir.",
+      "Gerçekten işlekse atana 101 ceza yazılır ve o taşı artık kimse alamaz. İşlek değilse bir şey olmaz.",
+      "Kimse fark etmezse açmış biri o taşı alıp işleyebilir.",
+      "Son taşını işlek atan da bitirir; el sonunda 101 işlek cezası yazılır. El deste bitince kapanırsa son atılan taş işlekse onu atana da yazılır."
+    ]], ["Diğer cezalar ve bitiş", [
       "Okey atmak 101 ceza (bitiş taşı değilse). Okeyle bitirirsen herkesin puanı katlanır.",
-      "Ortadaki gösterge alınamaz; göstergeyle çift yapılmaz.",
-      "Taşa dokununca kalkar; sonra boş bir yuvaya dokun taşı oraya koy, 'Attığın' alanına dokun at, masadaki bir pere dokun işle. Aynısını sürükleyerek de yapabilirsin; çift tık taşı doğrudan atar. Sağ tık taşı yatırır."
-    ].map((x) => h("p", {}, "• " + x))));
+      "7 ya da daha çok çiftle açan olursa diğer herkese (eşlide iki rakibe) 101 ceza yazılır."
+    ]], ["Taşları oynatma", [
+      "Taşa dokun, kalksın. Sonra boş bir yuvaya dokunursan oraya gider, 'Attığın' alanına dokunursan atılır, masadaki bir pere dokunursan işlenir.",
+      "Aynısını sürükleyerek de yapabilirsin. Çift tık taşı doğrudan atar, sağ tık taşı yatırır.",
+      "Klavye: ok tuşları taş seçer, Shift + ← → seçili taşı kaydırır, Enter atar. D desteden çeker, S soldan alır, Esc seçimi bırakır."
+    ]]]);
   }
 
   const olaylar = {
@@ -580,6 +597,7 @@
     tasAt: (id) => gonder(durum && durum.el && durum.el.yandanId === id ? { t: "geriBirak" } : { t: "at", id }),
     geriBirak: () => gonder({ t: "geriBirak" }),
     tasTasi,
+    tasDegis,
     perTasi,
     ac,
     isle: (id, per) => gonder({ t: "isle", id, per }),

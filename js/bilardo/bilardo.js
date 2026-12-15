@@ -1077,22 +1077,28 @@
   }
 
   function kurallariGoster() {
-    pencere("Kurallar (8 top)", h("div", { sinif: "b-kurallar" }, ...[
+    const dunya = durum && durum.ayar.kural === "dunya";
+    K.kurallar("Kurallar (8 top)", [["Oyun ve sıra", [
       "Sol takım ile sağ takım oynar: 1'e 1, 1'e 2 ya da 2'ye 2. İki kişilik takımda oyuncular sırayla atar; tek kişilik takımda o kişi her sırada atar.",
       "Kırışta beyaz soldaki çizginin gerisinde istediğin yere konur. Kırışta top girerse sıra sende kalır.",
-      ...(durum && durum.ayar.kural === "dunya" ? [
-        "Bu masada dünya kuralı (WPA): kırışta giren toplar grup belirlemez. Kırıştan sonra masa açıktır; soktuğun top grubunu belirler (düz 1–7 ya da çizgili 9–15).",
+      "Kendi grubundan top sokarsan sıra sende kalır. Sokamazsan sıra rakibe geçer."
+    ]], [dunya ? "Gruplar: dünya kuralı (WPA)" : "Gruplar: bar kuralı", dunya ? [
+        "Kırışta giren toplar grup belirlemez. Kırıştan sonra masa açıktır; soktuğun top grubunu belirler (düz 1–7 ya da çizgili 9–15).",
         "Kendi topunla birlikte rakibin topunu sokmak serbesttir; kendi topunu soktuysan sıra sende kalır."
       ] : [
-        "Bu masada bar kuralı: kırışta hangi gruptan daha çok top girdiyse o grup senin olur. Eşit girdiyse masa açık kalır; sonra soktuğun top grubunu belirler.",
+        "Kırışta hangi gruptan daha çok top girdiyse o grup senin olur. Eşit girdiyse masa açık kalır; sonra soktuğun top grubunu belirler.",
         "Grubun belliyken rakibin topunu sokmak faul: sıra rakibe geçer, beyazı istediği yere koyar."
-      ]),
-      "Kendi grubundan top sokarsan sıra sende kalır. Sokamazsan sıra rakibe geçer.",
-      "Faul: beyaz deliğe girerse, beyaz hiçbir topa değmezse, önce rakibin topuna (ya da erken siyaha) değerse, değdikten sonra hiçbir top banda gitmez ve top girmezse. Faulde sıra rakibe geçer ve rakip beyazı istediği yere koyar (elde top).",
-      "Grubunu bitirince siyahı (8) sok: kazanırsın. Siyahı erken sokarsan ya da sokarken faul yaparsan kaybedersin. Kırışta giren siyah yerine geri konur.",
+      ]], ["Faul", [
+      "Beyaz deliğe girerse.",
+      "Beyaz hiçbir topa değmezse ya da önce rakibin topuna (veya erken siyaha) değerse.",
+      "Değdikten sonra hiçbir top banda gitmez ve top girmezse.",
+      "Faulde sıra rakibe geçer ve rakip beyazı istediği yere koyar (elde top)."
+    ]], ["Kazanma", [
+      "Grubunu bitirince siyahı (8) sok: kazanırsın. Siyahı erken sokarsan ya da sokarken faul yaparsan kaybedersin. Kırışta giren siyah yerine geri konur."
+    ]], ["Nasıl oynanır", [
       "Nişan: fareyi gezdir (← → ile ince ayar). Vuruş: masaya bas, ıstakayı geri çek, bırak. Ne kadar çekersen o kadar güçlü.",
       "Falso: alttaki beyaz dairede vuracağın noktayı seç. Üst: top ileri devam eder, alt: geri döner, yanlar: bantta kayar."
-    ].map((x) => h("p", {}, "• " + x))));
+    ]]]);
   }
 
   // ---------- oda düğmesi ve katman ----------

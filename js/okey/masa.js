@@ -86,9 +86,8 @@
         sahne.style.setProperty("--yazi", 1);
         sahne.style.setProperty("--istaka-olcek", istakaOlcek / olcek);
         sahne.style.setProperty("--sahne-boy", r.height / olcek + "px");
-        // Yan koltuklar ekranın kenarına yaslanır; karşıdaki, sağ üstteki menüye değmeyecek kadar sola kayar
+        // Yan koltuklar ekranın kenarına yaslanır
         sahne.style.setProperty("--yan-koltuk", 670 - (r.width / 2 - 8) / olcek + "px");
-        sahne.style.setProperty("--karsi-kay", Math.min(0, r.width / 2 - 458) / olcek + "px");
         kok.style.setProperty("--kose-en", (r.width - ISTAKA_EN * istakaOlcek) / 2 - 14 + "px");
         return;
       }
@@ -136,6 +135,43 @@
       for (const oge of sahne.querySelectorAll(".istaka .tas")) oge.classList.toggle("secili", oge.dataset.id === id);
       sahne.classList.toggle("tas-secili", id != null);
     }
+    // Klavye: oklar taş seçer, Shift+←/→ seçili taşı kaydırır, Enter atar, D desteden çeker, S soldan alır, Esc bırakır
+    document.addEventListener("keydown", (e) => {
+      if (!g || !g.gosterge || g.bitti || g.benim.saltOkunur || !kok.offsetParent || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (kok.querySelector(".oyun-pencere-arka") || document.querySelector("#pencere:not([hidden])")) return;
+      if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable='true']")) return;
+      const yuvalar = g.benim.yuvalar, yer = yuvalar.findIndex((t) => t && t.id === seciliId);
+      const yon = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      const cek = g.benimSiram && g.asama === "cek" && !e.repeat;
+      if (yon) {
+        if (e.shiftKey) {
+          const hedef = yer + yon;
+          if (yer >= 0 && hedef >= 0 && Math.floor(hedef / SATIR) === Math.floor(yer / SATIR)) olaylar.tasDegis(seciliId, hedef);
+        } else {
+          let i = yer < 0 ? (yon > 0 ? -1 : yuvalar.length) : yer;
+          do i += yon; while (i >= 0 && i < yuvalar.length && !yuvalar[i]);
+          if (yuvalar[i]) sec(yuvalar[i].id);
+        }
+      } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        // Öbür sıradaki en yakın taş
+        const sira = e.key === "ArrowUp" ? 0 : 1, sutun = yer < 0 ? 0 : yer % SATIR;
+        if (yer >= 0 && Math.floor(yer / SATIR) === sira) return;
+        let en = null;
+        for (let i = sira * SATIR; i < (sira + 1) * SATIR; i++) {
+          if (yuvalar[i] && (en == null || Math.abs(i % SATIR - sutun) < Math.abs(en % SATIR - sutun))) en = i;
+        }
+        if (en != null) sec(yuvalar[en].id);
+      } else if (e.key === "Enter") {
+        if (seciliId == null || e.repeat || (e.target.closest && e.target.closest("button, a, [tabindex]"))) return;
+        const id = seciliId;
+        if (g.benimSiram && g.asama === "at") sec(null);
+        olaylar.tasAt(id);
+      } else if (e.key.toLowerCase() === "d" && cek) olaylar.desteCek();
+      else if (e.key.toLowerCase() === "s" && cek && g.atilanlar[3].length) olaylar.soldanAl();
+      else if (e.key === "Escape" && seciliId != null) sec(null);
+      else return;
+      e.preventDefault();
+    });
     // Seçili taş varken masaya dokunma: hedefse taş oraya gider, değilse seçim kalkar
     sahne.addEventListener("click", (e) => {
       if (seciliId == null || e.target.closest(".istaka .tas, .istaka-bandi, .istaka-per-tut")) return;

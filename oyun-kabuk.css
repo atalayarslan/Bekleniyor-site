@@ -105,7 +105,8 @@
 .oyun-menu-tus.tehlikeli { background: #e5484d; border-color: #e5484d; }
 .oyun-menu-tus.tehlikeli:hover { background: #f2555a; }
 
-.oyun-menu-tus.cubuk-tus { display: none; }   /* sadece telefon yatayken (en altta) */
+.oyun-menu-tus:is(.cubuk-tus, .menu-ac-tus) { display: none; }   /* sadece telefon yatayken (en altta) */
+.oyun-menu-liste { display: contents; }
 
 /* ---------- sıra şeridi ---------- */
 .oyun-sira {
@@ -185,6 +186,12 @@
 @keyframes oyunBelir { from { opacity: 0; } to { opacity: 1; } }
 @keyframes oyunPencere { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
 
+/* Kurallar penceresi: başlıklı bölümler, geniş ekranda iki sütun */
+.oyun-kurallar { columns: 2 320px; column-gap: 28px; }
+.oyun-kurallar section { break-inside: avoid; padding-bottom: 14px; }
+.oyun-kurallar h4 { margin: 0 0 6px; font-size: 15px; font-weight: 900; color: #fff; }
+.oyun-kurallar ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; }
+
 /* Ayarlar penceresi alanları (her oyunda aynı) */
 .oyun-ayarlar { display: grid; gap: 16px; }
 .oyun-ayar { display: grid; gap: 6px; font-weight: 800; color: rgba(255, 255, 255, .7); font-size: 13px; }
@@ -250,14 +257,21 @@
   .oda-gorunumu.oyun-menulu:is(.okey-acik, .bilardo-acik) .calar { transform: translateY(125%); visibility: hidden; transition: transform .25s ease, visibility .25s; }
   .oda-gorunumu.oyun-menulu.oda-cubuklari:is(.okey-acik, .bilardo-acik) :is(.oda-ust, .calar) { transform: none; visibility: visible; }
   .oda-gorunumu.oyun-menulu:is(.okey-acik, .bilardo-acik) :is(.calar-tutamak, .calar-bolgesi) { display: none; }
-  .oyun-menu-tus.cubuk-tus { display: inline-flex; }
+  .oyun-menu-tus:is(.cubuk-tus, .menu-ac-tus) { display: inline-flex; }
   /* Küçük telefonlarda dik ekranın menü kuralları (tam genişlik, yazılı kırmızı düğmeler) yatayda geçerli değil */
   .oyun-menu:not(.yerinde) { left: auto; right: 6px; top: 4px; }
-  .oyun-menu-tus.tehlikeli span { display: none; }
-  .oyun-menu { gap: 4px; top: 4px; right: 6px; }
-  .oyun-menu-tus { height: 36px; min-width: 36px; justify-content: center; padding: 0 8px; font-size: 12px; }
-  .oyun-menu-tus span { display: none; }
-  .oyun-menu-tus .oyun-ikon { width: 17px; height: 17px; }
+  .oyun-menu { top: 4px; right: 6px; }
+  .oyun-menu.yerinde { position: relative; }
+  /* Tek "Menü" düğmesi; dokununca düğmeler yazılarıyla iki sütun açılır */
+  .oyun-menu-tus { height: 44px; padding: 0 14px; font-size: 14px; gap: 10px; }
+  .oyun-menu-tus span, .oyun-menu-tus.tehlikeli span { display: inline; }
+  .oyun-menu-tus .oyun-ikon { width: 19px; height: 19px; }
+  .oyun-menu-liste {
+    position: absolute; top: 48px; right: 0; z-index: 65; display: none; grid-template-columns: 1fr 1fr; gap: 6px; width: 340px; padding: 8px;
+    border-radius: 18px; background: #1c1c1f; border: 1px solid rgba(255, 255, 255, .12); box-shadow: 0 16px 40px rgba(0, 0, 0, .6);
+  }
+  .oyun-menu.acik { z-index: 65; }
+  .oyun-menu.acik .oyun-menu-liste { display: grid; }
   .oyun-koltuk { padding: 3px 9px 3px 3px; column-gap: 6px; }
   .oyun-avatar { width: 34px; height: 34px; }
   .oyun-avatar-ic { width: 28px; height: 28px; font-size: 12px; }

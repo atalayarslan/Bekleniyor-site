@@ -545,7 +545,10 @@ body:not(.okey-surukleme) .atilan:not(.kapali):hover .tas.kilitli.alttaki { box-
   .atilan-etiket { font-size: calc(11px / var(--olcek, 1)); }
   .atilan.a3 .atilan-etiket { left: 92%; bottom: 50%; transform: translateY(50%); }
   .atilan.a3:not(.alinabilir) .atilan-etiket { display: none; }
-  .oyun-koltuk.koltuk.k2 { left: calc(50% + var(--karsi-kay, 0px)); top: 14px; transform: none; translate: -50% 0; transform-origin: 50% 0; }
+  .oyun-koltuk.koltuk.k2 { left: 50%; top: 14px; transform: none; translate: -50% 0; transform-origin: 50% 0; }
+  /* Karşıdakinin yazısı tek satır: alta taşıp perlerinin üstüne binmesin */
+  .oyun-koltuk.koltuk.k2 { max-width: none; }
+  .oyun-koltuk.koltuk.k2 .oyun-koltuk-yazi small { flex-wrap: nowrap; white-space: nowrap; }
   .oyun-koltuk.koltuk.k1 { right: var(--yan-koltuk, -170px); transform-origin: 100% 50%; }
   .oyun-koltuk.koltuk.k3 { left: var(--yan-koltuk, -170px); transform-origin: 0 50%; }
   .okey > .oyun-menu { max-width: none; flex-wrap: nowrap; }

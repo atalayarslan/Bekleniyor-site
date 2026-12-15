@@ -9,6 +9,7 @@
 //   K.sira({ benim, yazi, oran })  "Sıra sende" şeridi / durum yazısı ve süre çizgisi
 //   K.bildir(metin, tur)           oyun alanının ortasında olay bildirimi (bilgi | uyari | basari)
 //   K.pencere(baslik, govde, tuslar, secenek)
+//   K.kurallar(baslik, [[bolum, [satir, ...]], ...])   başlıklara ayrılmış kurallar penceresi
 //   K.onayla({ baslik, metin, evet, is, tehlikeli })
 //   K.kalkSor(metin, is)
 //   K.oyunSonu({ baslik, kazanan, oyuncular, ozet, tuslar, ek })
@@ -49,6 +50,7 @@
     bilgi: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 11v5 M12 8h.01",
     basari: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M8 12.5l2.5 2.5L16 9.5",
     kupa: "M8 4h8v5a4 4 0 0 1-8 0z M8 6H5a3 3 0 0 0 3 4 M16 6h3a3 3 0 0 1-3 4 M12 13v4 M9 20h6 M10 17h4",
+    menu: "M4 7h16 M4 12h16 M4 17h16",
     cubuklar: "M4 4h16v16H4z M4 8.5h16 M4 15.5h16",
     kapat: "M6 6l12 12 M18 6L6 18",
     tamEkran: "M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5",
@@ -152,7 +154,7 @@
   // ---------- kabuk ----------
   window.OyunKabugu = function (kok, secenek) {
     const oyun = (secenek && secenek.oyun) || "oyun";
-    let menuKutu = null, siraKutu = null, olayKutu = null, acikMenu = null;
+    let menuKutu = null, menuListe = null, menuAcTusu = null, siraKutu = null, olayKutu = null, acikMenu = null;
 
     // Koltuk eylem menüsü dışına tıklanınca kapanır
     document.addEventListener("pointerdown", (e) => {
@@ -271,16 +273,27 @@
         // menuYeri verilmişse menü o satırın içinde durur (oyunun üst satırı); yoksa oyun alanının sağ üst köşesinde
         const yer = secenek && secenek.menuYeri;
         menuKutu = h("div", { sinif: "oyun-menu" + (yer ? " yerinde" : "") });
+        // Telefon yatayken düğmeler tek "Menü" düğmesinin altında, yazılı bir listede toplanır (oyun-kabuk.css)
+        menuAcTusu = h("button", { sinif: "oyun-menu-tus menu-ac-tus", "aria-label": "Menü", "aria-expanded": "false", title: "Menü",
+          onclick: () => menuListesi(!menuKutu.classList.contains("acik")) }, ikon("menu"), h("span", {}, "Menü"));
+        menuListe = h("div", { sinif: "oyun-menu-liste" });
+        menuListe.addEventListener("click", (e) => { if (e.target.closest("button")) menuListesi(false); });
+        menuKutu.append(menuAcTusu, menuListe);
+        document.addEventListener("pointerdown", (e) => { if (!menuKutu.contains(e.target)) menuListesi(false); }, true);
         (yer || kok).append(menuKutu);
       }
       const sirali = tuslar.filter(Boolean).map((t, i) => [t, SIRA[t.ad] != null ? SIRA[t.ad] : 5, i])
         .sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(([t]) => t);
-      menuKutu.replaceChildren(...sirali.map((t) => h("button", {
+      menuListe.replaceChildren(...sirali.map((t) => h("button", {
         sinif: "oyun-menu-tus" + (t.ad === "bitir" || t.ad === "kalk" ? " tehlikeli" : "") + (t.secili ? " secili" : "") + (t.sinif ? " " + t.sinif : ""),
         "aria-label": t.yazi,
         title: t.ipucu || t.yazi, onclick: t.is
       }, t.ikon ? ikon(t.ikon) : null, h("span", {}, t.yazi))));
       return menuKutu;
+    }
+    function menuListesi(ac) {
+      menuKutu.classList.toggle("acik", ac);
+      menuAcTusu.setAttribute("aria-expanded", ac ? "true" : "false");
     }
     // Ses düğmesi her oyunda aynı
     function sesTusu(degisince) {
@@ -335,6 +348,7 @@
     // Esc en üstteki pencereyi kapatır
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
+      if (menuKutu) menuListesi(false);
       const acik = [...kok.querySelectorAll(".oyun-pencere-arka")].pop();
       if (acik && acik.kapat && acik.offsetParent) acik.kapat();
     });
@@ -359,6 +373,12 @@
       const ilk = arka.querySelector(".oyun-pencere-tuslar button");
       if (ilk) setTimeout(() => ilk.focus({ preventScroll: true }), 0);
       return { kapat, oge: arka };
+    }
+
+    // Kurallar: her bölüm kendi başlığıyla; geniş ekranda iki sütun
+    function kurallar(baslik, bolumler) {
+      return pencere(baslik, h("div", { sinif: "oyun-kurallar" }, bolumler.map(([ad, satirlar]) =>
+        h("section", {}, h("h4", {}, ad), h("ul", {}, satirlar.map((x) => h("li", {}, x)))))), null, { genis: true });
     }
 
     // Onay: "Vazgeç" sade, zarar veren seçenek kırmızı
@@ -404,7 +424,7 @@
       setTimeout(() => kutu.remove(), 3800);
     }
 
-    return { h, ikon, koltuk, sureHalkasi, menu, sesTusu, sira, sureCizgisi, bildir, pencere, onayla, kalkSor, oyunSonu,
+    return { h, ikon, koltuk, sureHalkasi, menu, sesTusu, sira, sureCizgisi, bildir, pencere, kurallar, onayla, kalkSor, oyunSonu,
       sesAcik, sesDegistir, sesCal, menuyuKapat, oyun };
   };
   // Lobideki oda kartında oyun rozeti ("Bilardo 2/4"): masanın kısa özeti Firebase'e (odaOyunlari/<oda>/<oyun>)
