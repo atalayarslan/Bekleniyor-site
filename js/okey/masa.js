@@ -158,13 +158,14 @@
       // Orta: deste + gösterge
       const desteCekilebilir = g.benimSiram && g.asama === "cek";
       const deste = h("div", {
-        sinif: "deste" + (desteCekilebilir ? " parlak" : ""), title: "Desteden çek", veri: { hedef: "deste" },
+        sinif: "deste" + (desteCekilebilir ? " parlak" : ""), title: "Desteden çek · " + g.desteSayisi + " taş kaldı", veri: { hedef: "deste" },
         onclick: () => desteCekilebilir && olaylar.desteCek()
       });
       // Deste: üst üste kapalı taşlar (yüksekliği kalan taşla azalır)
       const kat = Math.max(1, Math.min(9, Math.ceil(g.desteSayisi / 6)));
       for (let i = 0; i < kat; i++) deste.append(h("div", { sinif: "deste-kat", stil: { "--k": i } }));
-      deste.append(h("div", { sinif: "deste-sayi" }, g.desteSayisi + " taş"));
+      // Kalan taş sayısı en üstteki taşın üstünde, siyah yuvarlakta
+      deste.lastChild.append(h("div", { sinif: "deste-sayi", "aria-label": g.desteSayisi + " taş kaldı" }, String(g.desteSayisi)));
       // El başlamadıysa (gösterge yok) ortada deste ve gösterge çizilmez
       if (!g.gosterge) iskelet.orta.replaceChildren();
       else iskelet.orta.replaceChildren(

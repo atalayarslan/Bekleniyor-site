@@ -221,9 +221,10 @@
 }
 .deste-kat:first-child { box-shadow: 0 0 0 .5px var(--tas-kenar-2), 2px 3px 6px rgba(0,0,0,.45); }
 .gosterge-bos { width: var(--kucuk-g); height: var(--kucuk-y); border-radius: 5px; border: 1.5px dashed rgba(255,255,255,.25); }
-.deste-sayi {
-  position: absolute; left: 50%; top: calc(100% + 8px); transform: translateX(-50%);
-  color: rgba(255,255,255,.75); font-size: 14px; font-weight: 800; white-space: nowrap;
+.deste-sayi {            /* kalan taş: destenin üstünde siyah yuvarlak */
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%;
+  width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  background: #141414; color: #fff; font-size: 17px; line-height: 1; font-weight: 900; font-variant-numeric: tabular-nums;
 }
 .gosterge { display: grid; justify-items: center; gap: 6px; }
 .gosterge small { color: rgba(255,255,255,.8); font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
@@ -285,19 +286,14 @@
 .atilan.a2 { left: 118px; top: 4px; }        /* karşıdakinin: sol üst */
 .atilan.a3 { left: 118px; bottom: 16px; width: 100px; height: 110px; }   /* soldakinin: sol alt — benim alabileceğim */
 .atilan.hedef { background: radial-gradient(circle, rgba(243,195,74,.35), transparent 70%); }
-/* İşlek gösterme: üstteki taş tutulup pere sürüklenebilir; gösterilen taş kırmızı çerçeveli ve kilitli */
+/* İşlek gösterme: üstteki taş tutulup pere sürüklenebilir; gösterilen taş kırmızı çerçeveli ve kilitli.
+   Gösterilene kadar taşın işlek olduğu hiçbir yerde belli edilmez (oyuncu kendisi fark etmeli) ve "işlek" yazılmaz */
 .atilan .tas[data-gosterilebilir="1"] { cursor: grab; }
 .atilan .tas.kilitli { box-shadow: 0 0 0 2.5px #e5484d, 0 0 12px rgba(229,72,77,.6), 0 3px 0 var(--tas-kenar); }
-.atilan .tas.kilitli::after {
-  content: "İŞLEK"; position: absolute; left: 50%; bottom: -15px; transform: translateX(-50%);
-  font-size: 11px; font-weight: 900; letter-spacing: .04em; color: #fff; background: #e5484d; padding: 1px 4px; border-radius: 4px;
-}
-/* Altta kalan (görünmeyen) işlek taşın kırmızı çerçevesi ve etiketi üstteki taşın kenarından taşmasın;
+/* Altta kalan (görünmeyen) işlek taşın kırmızı çerçevesi üstteki taşın kenarından taşmasın;
    sadece yığın açılınca (fareyle üstüne gelince, atılanlar ayarı açıksa) görünür */
 .atilan .tas.kilitli.alttaki { box-shadow: 0 1px 0 #fff inset, 0 2px 0 var(--tas-kenar), 0 3px 0 var(--tas-kenar-2), 0 4px 6px rgba(0,0,0,.35); }
-.atilan .tas.kilitli.alttaki::after { display: none; }
 body:not(.okey-surukleme) .atilan:not(.kapali):hover .tas.kilitli.alttaki { box-shadow: 0 0 0 2.5px #e5484d, 0 0 12px rgba(229,72,77,.6), 0 3px 0 var(--tas-kenar); }
-body:not(.okey-surukleme) .atilan:not(.kapali):hover .tas.kilitli.alttaki::after { display: block; }
 .per.islek-gosterildi { box-shadow: 0 0 0 3px #e5484d, 0 0 18px 6px rgba(229,72,77,.6); background: rgba(229,72,77,.18); }
 .atilan.alinabilir { cursor: pointer; }
 .atilan-etiket { position: absolute; bottom: -18px; font-size: min(17px, calc(14px * var(--yazi, 1))); font-weight: 800; color: rgba(255,255,255,.72); white-space: nowrap; }
@@ -544,12 +540,11 @@ body:not(.okey-surukleme) .atilan:not(.kapali):hover .tas.kilitli.alttaki::after
   .oyun-koltuk.koltuk .oyun-koltuk-yazi small { gap: 2px 7px; line-height: 1.25; }
   /* Masanın üstündeki yazılar masayla küçülmesin: ölçeğin tersiyle büyür. Yer olsun diye etiketler yığının yanında;
      sıra şeridi zaten ne yapılacağını söylediği için ipucu ve "Gösterge" yazısı çıkmaz */
-  .deste-sayi { font-size: calc(9px / var(--olcek, 1)); }
+  .deste-sayi { width: 44px; height: 44px; font-size: 27px; }
   .gosterge small, .atilan-ipucu { display: none; }
   .atilan-etiket { font-size: calc(11px / var(--olcek, 1)); }
   .atilan.a3 .atilan-etiket { left: 92%; bottom: 50%; transform: translateY(50%); }
   .atilan.a3:not(.alinabilir) .atilan-etiket { display: none; }
-  .atilan .tas.kilitli::after { font-size: 24px; bottom: -30px; }
   .oyun-koltuk.koltuk.k2 { left: calc(50% + var(--karsi-kay, 0px)); top: 14px; transform: none; translate: -50% 0; transform-origin: 50% 0; }
   .oyun-koltuk.koltuk.k1 { right: var(--yan-koltuk, -170px); transform-origin: 100% 50%; }
   .oyun-koltuk.koltuk.k3 { left: var(--yan-koltuk, -170px); transform-origin: 0 50%; }
