@@ -51,6 +51,9 @@
     // Sürüklenen taş: sıra başkasındayken masa sürükleme sırasında yeniden çizilebilir; yeni çizilen ıstakada da
     // bu taş soluk (hayalet) kalsın diye kimliği tutulur
     let surukleneId = null;
+    // Dokunup kaldırılan taş: sonra "Attığın"a, bir pere ya da boş bir yuvaya dokununca oraya gider (telefonda
+    // sürüklemek ve çift tıklamak zor)
+    let seciliId = null;
     // Yeni çekilen taşın giriş animasyonu bir kez oynar; masa yeniden çizilince (başkası oynadıkça) tekrar sekmez
     let sekenId = null;
 
@@ -102,9 +105,29 @@
       return { orta, istakalar, yiginlar, alanlar, ust };
     })();
 
+    function sec(id) {
+      seciliId = id;
+      for (const oge of sahne.querySelectorAll(".istaka .tas")) oge.classList.toggle("secili", oge.dataset.id === id);
+      sahne.classList.toggle("tas-secili", id != null);
+    }
+    // Seçili taş varken masaya dokunma: hedefse taş oraya gider, değilse seçim kalkar
+    sahne.addEventListener("click", (e) => {
+      if (seciliId == null || e.target.closest(".istaka .tas, .istaka-bandi, .istaka-per-tut")) return;
+      const id = seciliId;
+      const geri = id === g.benim.yandanId ? ", [data-atilan='3']" : "";
+      const hedef = e.target.closest("[data-yuva], [data-hedef='at'], [data-per]" + geri);
+      if (!hedef) { sec(null); return; }
+      e.stopPropagation();
+      // Atma ya da işleme sırası değilse taş seçili kalır (sunucu nedenini yazar)
+      if (hedef.dataset.yuva != null || (g.benimSiram && g.asama === "at")) sec(null);
+      birakildi(id, hedef);
+    }, true);
+
     function ciz(yeni) {
       g = yeni;
       const okey = g.okey;
+      if (seciliId != null && (g.benim.saltOkunur || !g.benim.yuvalar.some((t) => t && t.id === seciliId))) seciliId = null;
+      sahne.classList.toggle("tas-secili", seciliId != null);
 
       // Orta: deste + gösterge
       const desteCekilebilir = g.benimSiram && g.asama === "cek";
@@ -157,7 +180,7 @@
       // Açılan perler, sahibinin önünde
       const perler = [[], [], [], []];
       g.perler.forEach((per, i) => {
-        const oge = h("div", { sinif: "per", veri: { per: i }, title: "İşlemek için taşı buraya sürükle" });
+        const oge = h("div", { sinif: "per", veri: { per: i }, title: "İşlemek için taşı buraya sürükle ya da taşa, sonra buraya dokun" });
         const tas = (t) => tasOgesi(t, okey, { kucuk: true });
         // 6 ve daha uzun per masada 3'erli sıralar halinde (yer kaplamasın); iki ucuna da işlenir (bırakılan yer per)
         if (per.taslar.length >= 6) {
@@ -251,11 +274,11 @@
       kutu.classList.toggle("parlak", !!alinabilir);
       kutu.classList.toggle("acik", !!atabilirim);
       kutu.classList.toggle("kapali", g.atilanlarGorunur === false);
-      kutu.title = (k === 3 ? "Soldan al (o tur açmak zorundasın)" : k === 0 ? "Atmak için taşı buraya bırak" : "") +
+      kutu.title = (k === 3 ? "Soldan al (o tur açmak zorundasın)" : k === 0 ? "Atmak için taşa, sonra buraya dokun" : "") +
         (yigin.length > 1 && g.atilanlarGorunur !== false ?(k === 0 || k === 3 ? " · " : "") + "Üstüne gel: atılan " + yigin.length + " taşı gör" : "");
 
       let ipucu = kutu.querySelector(".atilan-ipucu");
-      if (atabilirim && !yigin.length && !ipucu) kutu.prepend(ipucu = h("div", { sinif: "atilan-ipucu" }, "Atmak için taşı buraya bırak"));
+      if (atabilirim && !yigin.length && !ipucu) kutu.prepend(ipucu = h("div", { sinif: "atilan-ipucu" }, "Atmak için taşa, sonra buraya dokun"));
       else if (ipucu && !(atabilirim && !yigin.length)) ipucu.remove();
 
       const ids = new Set(yigin.map((t) => t.id));
@@ -373,6 +396,7 @@
             });
             if (yatiklar.has(tas.id)) oge.classList.add("yatik");
             if (tas.id === surukleneId) oge.classList.add("hayalet");
+            if (tas.id === seciliId) oge.classList.add("secili");
             if (!b.saltOkunur) {
               oge.addEventListener("pointerdown", (e) => surukleBaslat(e, tas, oge));
               oge.addEventListener("dblclick", () => olaylar.tasAt(tas.id));
@@ -421,7 +445,13 @@
 
     // ---------- sürükle-bırak ----------
     // Taş ıstakada başka bir yuvaya, "Attığın" kutusuna ya da masadaki bir pere bırakılabilir.
-    // Sürüklemeden tıklamak bir şey yapmaz; çift tıklamak taşı atar.
+    // Sürüklemeden dokunmak taşı seçer/bırakır (yukarıdaki sec); çift tıklamak taşı atar.
+    function birakildi(id, hedef) {
+      if (hedef.dataset.yuva != null) olaylar.tasTasi(id, Number(hedef.dataset.yuva));
+      else if (hedef.dataset.hedef === "at") olaylar.tasAt(id);
+      else if (hedef.dataset.atilan === "3") olaylar.geriBirak(id);   // soldan alınanı geri bırak
+      else if (hedef.dataset.per != null) olaylar.isle(id, Number(hedef.dataset.per));
+    }
     function surukleBaslat(e, tas, oge) {
       if (e.button !== 0) return;
       const bas = { x: e.clientX, y: e.clientY };
@@ -443,6 +473,7 @@
           kopya.style.transform = "scale(" + olcek + ") rotate(-4deg)";
           kopya.style.transformOrigin = "0 0";
           document.body.append(kopya);
+          sec(null);
           oge.classList.add("hayalet");
           surukleneId = tas.id;
         }
@@ -452,23 +483,22 @@
         const altta = document.elementsFromPoint(ev.clientX, ev.clientY);
         vurgula(altta.map((x) => x.closest("[data-yuva], [data-hedef='at'], [data-per]" + (tas.id === g.benim.yandanId ? ", [data-atilan='3']" : ""))).find(Boolean) || null);
       };
-      const birak = () => {
+      const birak = (ev) => {
         removeEventListener("pointermove", hareket);
         removeEventListener("pointerup", birak);
         removeEventListener("pointercancel", birak);
         document.body.classList.remove("okey-surukleme");
-        if (!kopya) return;
+        if (!kopya) {
+          if (ev.type === "pointerup") sec(seciliId === tas.id ? null : tas.id);
+          return;
+        }
         kopya.remove();
         surukleneId = null;
         // Taşın öğesi sürükleme sırasında yeniden çizilmiş olabilir: ıstakadaki güncel öğeyi aç
         (sahne.querySelector(`.istaka [data-id="${tas.id}"]`) || oge).classList.remove("hayalet");
         const son = hedef;
         vurgula(null);
-        if (!son) return;
-        if (son.dataset.yuva != null) olaylar.tasTasi(tas.id, Number(son.dataset.yuva));
-        else if (son.dataset.hedef === "at") olaylar.tasAt(tas.id);
-        else if (son.dataset.atilan === "3") olaylar.geriBirak(tas.id);   // soldan alınanı geri bırak
-        else if (son.dataset.per != null) olaylar.isle(tas.id, Number(son.dataset.per));
+        if (son) birakildi(tas.id, son);
       };
       addEventListener("pointermove", hareket);
       addEventListener("pointerup", birak);

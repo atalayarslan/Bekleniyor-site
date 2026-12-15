@@ -275,7 +275,7 @@
     let yazi;
     if (!E) yazi = oturan < 4 ? "Masa: " + oturan + "/4 · 4 kişi olunca oyun başlar" + (oturuyorum() ? " · boş koltuklara bot ekleyebilirsin" : "") :"Masa dolu · " + (oturuyorum() ? "'Oyunu başlat'a bas" : "oyun başlamak üzere");
     else if (E.bitti) yazi = E.sonuc ? E.sonuc.baslik : "El bitti";
-    else if (benSiram) yazi = E.asama === "cek" ? "Sıra sende: desteden çek ya da soldan al" : "Taşını at" + (E.acti[k] ? " (işlemek için pere sürükle)" : " ya da elini aç");
+    else if (benSiram) yazi = E.asama === "cek" ? "Sıra sende: desteden çek ya da soldan al" : "Taşını at" + (E.acti[k] ? " (işlemek için taşa, sonra pere dokun)" : " ya da elini aç");
     else yazi = ad(E.sira) + " oynuyor…";
 
     const izleyici = !oturuyorum();
@@ -545,7 +545,7 @@
       "Son taşını işlek atan da bitirir; el sonunda 101 işlek cezası yazılır. El deste bitince kapanırsa son atılan taş işlekse onu atana da yazılır.",
       "Okey atmak 101 ceza (bitiş taşı değilse). Okeyle bitirirsen herkesin puanı katlanır.",
       "Ortadaki gösterge alınamaz; göstergeyle çift yapılmaz.",
-      "Taşı sürükleyip ıstakada yerini değiştir, 'Attığın' alanına bırakıp at (ya da çift tıkla), masadaki bir pere bırakıp işle. Sağ tık taşı yatırır."
+      "Taşa dokununca kalkar; sonra boş bir yuvaya dokun taşı oraya koy, 'Attığın' alanına dokun at, masadaki bir pere dokun işle. Aynısını sürükleyerek de yapabilirsin; çift tık taşı doğrudan atar. Sağ tık taşı yatırır."
     ].map((x) => h("p", {}, "• " + x))));
   }
 
