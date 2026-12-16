@@ -15,6 +15,25 @@ Write-Host "Bekleniyor reklamsız akış başlatılıyor..." -ForegroundColor Cy
 $sunucu = $null
 $tunel = $null
 
+# Cloudflare bazen adresi verip alan adını hiç yayınlamıyor: tünel "bağlı" görünür ama adres hiçbir yerden açılmaz,
+# site de YouTube'a (reklama) döner. Bu yüzden adres internette görünene kadar beklenir. Doğrudan 1.1.1.1'e sorulur:
+# Windows'a erken sorulursa "böyle bir ad yok" cevabını aklında tutar. Sorulamazsa adres çalışıyor sayılır.
+function Test-TunelAdresi([string]$adres, [int]$saniye = 45) {
+    $ad = ([Uri]$adres).Host
+    $cevapAlindi = $false
+    $son = (Get-Date).AddSeconds($saniye)
+    do {
+        try {
+            $y = Invoke-RestMethod "https://1.1.1.1/dns-query?name=$ad&type=A" -Headers @{ accept = "application/dns-json" } -TimeoutSec 8
+            if ($y -isnot [psobject] -or $null -eq $y.Status) { $y = [Text.Encoding]::UTF8.GetString([byte[]]$y) | ConvertFrom-Json }
+            $cevapAlindi = $true
+            if ($y.Status -eq 0 -and $y.Answer) { return $true }
+        } catch { }
+        Start-Sleep -Seconds 3
+    } while ((Get-Date) -lt $son)
+    return -not $cevapAlindi
+}
+
 try {
     # Pencere çarpıyla kapatılınca sunucu ve tünel arkada çalışmaya devam ediyordu; yeni açılış eski tünelin kilitli
     # tuttuğu günlüğü silemeyip hata veriyordu. Önce önceki açılışlardan kalanlar kapatılır.
@@ -61,7 +80,13 @@ try {
             }
             if (-not $adres -and $tunel.HasExited) { break }
         }
-        if ($adres) { break }
+        $yayinlanmadi = $false
+        if ($adres) {
+            Write-Host "Adres alındı, internetten açılıyor mu bakılıyor..." -ForegroundColor DarkGray
+            if (Test-TunelAdresi $adres) { break }
+            $adres = $null
+            $yayinlanmadi = $true
+        }
         if (-not $tunel.HasExited) { Stop-Process -Id $tunel.Id -Force -ErrorAction SilentlyContinue }
         Start-Sleep -Milliseconds 500
         $ciktilar = @($ciktiGunlugu, $hataGunlugu) | Where-Object { Test-Path $_ }
@@ -69,9 +94,10 @@ try {
             $satir = Get-Content $ciktilar -Encoding UTF8 | Where-Object { $_ -match 'ERR|error|failed' } | Select-Object -Last 1
             if ($satir) { $sonHata = [string]$satir }
         }
+        if ($yayinlanmadi) { $sonHata = "Adres verildi ama internetten açılmıyor" }
         if ($deneme -lt 5) {
             $sn = $beklemeler[$deneme - 1]
-            Write-Host "Cloudflare tünel adresi vermedi ($deneme. deneme). $sn saniye sonra yeniden denenecek..." -ForegroundColor Yellow
+            Write-Host "Cloudflare çalışan bir adres vermedi ($deneme. deneme). $sn saniye sonra yeniden denenecek..." -ForegroundColor Yellow
             if ($sonHata) { Write-Host "  $sonHata" -ForegroundColor DarkGray }
             Start-Sleep -Seconds $sn
         }
