@@ -68,6 +68,14 @@
               ".validate": "($f == 'f0' || $f == 'f1' || $f == 'f2' || $f == 'f3' || $f == 'f4' || $f == 'f5' || $f == 'arka') && newData.isNumber() && newData.val() >= 0.25 && newData.val() <= 4"
             }
           },
+          "saydam": {
+            "oran": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+            },
+            "$durum": {
+              ".validate": "($durum == 'muzik' || $durum == 'duzen' || $durum == 'cubuk' || $durum == 'hep') && newData.isBoolean()"
+            }
+          },
           "$diger": {
             ".validate": false
           }
