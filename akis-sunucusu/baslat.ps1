@@ -15,23 +15,33 @@ Write-Host "Bekleniyor reklamsız akış başlatılıyor..." -ForegroundColor Cy
 $sunucu = $null
 $tunel = $null
 
-# Cloudflare bazen adresi verip alan adını hiç yayınlamıyor: tünel "bağlı" görünür ama adres hiçbir yerden açılmaz,
-# site de YouTube'a (reklama) döner. Bu yüzden adres internette görünene kadar beklenir. Doğrudan 1.1.1.1'e sorulur:
-# Windows'a erken sorulursa "böyle bir ad yok" cevabını aklında tutar. Sorulamazsa adres çalışıyor sayılır.
-function Test-TunelAdresi([string]$adres, [int]$saniye = 45) {
+# Cloudflare adresi hemen verir ama alan adını bazen 5-25 dakika geç yayınlar (Aralık 2026 arızası, cloudflared #1835):
+# o arada tünel "bağlı" görünür, adres açılmaz, site YouTube'a (reklama) döner. Yeni tünel almak sırayı baştan başlatır;
+# bu yüzden aynı tünel açık tutulup beklenir. Doğrudan 1.1.1.1'e sorulur: Windows'a erken sorulursa "böyle bir ad yok"
+# cevabını aklında tutar. 1.1.1.1'e hiç ulaşılamıyorsa adres çalışıyor sayılır.
+function Test-TunelAdresi([string]$adres, $islem, [int]$saniye = 2400) {
     $ad = ([Uri]$adres).Host
     $cevapAlindi = $false
-    $son = (Get-Date).AddSeconds($saniye)
-    do {
+    $bas = Get-Date
+    $sonDakika = 0
+    while ($true) {
         try {
             $y = Invoke-RestMethod "https://1.1.1.1/dns-query?name=$ad&type=A" -Headers @{ accept = "application/dns-json" } -TimeoutSec 8
             if ($y -isnot [psobject] -or $null -eq $y.Status) { $y = [Text.Encoding]::UTF8.GetString([byte[]]$y) | ConvertFrom-Json }
             $cevapAlindi = $true
             if ($y.Status -eq 0 -and $y.Answer) { return $true }
         } catch { }
-        Start-Sleep -Seconds 3
-    } while ((Get-Date) -lt $son)
-    return -not $cevapAlindi
+        $gecen = ((Get-Date) - $bas).TotalSeconds
+        if (-not $cevapAlindi -and $gecen -ge 30) { return $true }
+        if ($gecen -ge $saniye -or ($islem -and $islem.HasExited)) { return $false }
+        $dakika = [int][Math]::Floor($gecen / 60)
+        if ($dakika -gt $sonDakika) {
+            if ($sonDakika -eq 0) { Write-Host "Cloudflare adresi geç açıyor (5-25 dakika sürebilir). Pencereyi kapatma, açılınca site kendiliğinden gelir." -ForegroundColor Yellow }
+            Write-Host "  $dakika dakikadır bekleniyor..." -ForegroundColor DarkGray
+            $sonDakika = $dakika
+        }
+        Start-Sleep -Seconds 5
+    }
 }
 
 try {
@@ -83,7 +93,7 @@ try {
         $yayinlanmadi = $false
         if ($adres) {
             Write-Host "Adres alındı, internetten açılıyor mu bakılıyor..." -ForegroundColor DarkGray
-            if (Test-TunelAdresi $adres) { break }
+            if (Test-TunelAdresi $adres $tunel) { break }
             $adres = $null
             $yayinlanmadi = $true
         }
