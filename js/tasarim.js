@@ -48,6 +48,20 @@ const EMOJILER = ["❤️", "💕", "⭐", "✨", "❄️", "🎈", "🎉", "�
 const FOTO_ANAHTARLARI = ["f0", "f1", "f2", "f3", "f4", "f5"];
 const ANA_ODA_FOTOLARI = { f0: "1.png", f1: "2.png", f2: "3.png", f3: "4.png" };
 
+// Fotoğraf ve uçuşanların saydamlığı: oran (0 görünür, 100 görünmez) ve hangi durumlarda saydamlaşacakları
+const SAYDAM_VARSAYILAN = { oran: 75, muzik: true, duzen: true, cubuk: false, hep: false };
+const SAYDAM_DURUMLARI = { muzik: "tSaydamMuzik", duzen: "tSaydamDuzen", cubuk: "tSaydamCubuk", hep: "tSaydamHep" };
+function saydamlik(t) {
+  const s = Object.assign({}, SAYDAM_VARSAYILAN, t && t.saydam);
+  s.oran = Math.max(0, Math.min(100, Math.round(Number(s.oran)) || 0));
+  return s;
+}
+function saydamligiUygula(t) {
+  const s = saydamlik(t);
+  $("oda").style.setProperty("--susleme-gorunurluk", String(1 - s.oran / 100));
+  for (const d of Object.keys(SAYDAM_DURUMLARI)) $("oda").classList.toggle("saydam-" + d, !!s[d]);
+}
+
 function temaTasarimi(temaId, baslik) {
   const tema = TEMALAR[temaId] || TEMALAR.gece;
   return Object.assign({ tema: TEMALAR[temaId] ? temaId : "gece", baslik: baslik || "Bekleniyor" }, tema.tasarim);
@@ -96,6 +110,7 @@ function tasarimiUygula(t, fotolar) {
   $("arkaPlan").classList.toggle("resimli", !!arka);
   arkaVideosunuCiz(videoMu(arka) ? arka : null, (t.hizlar && t.hizlar.arka) || 1);
 
+  saydamligiUygula(t);
   emojileriCiz(t.emoji || "", Math.max(0, Math.min(30, t.emojiSayisi | 0)));
   const hizlar = t.hizlar || {};
   fotolariCiz(FOTO_ANAHTARLARI.filter((k) => fotolar && fotolar[k])
@@ -825,6 +840,28 @@ function taslagiUygula() {
   tasarimiUygula(taslak, taslakFotolar);
 }
 
+function saydamFormunuDoldur() {
+  const s = saydamlik(taslak);
+  for (const [d, id] of Object.entries(SAYDAM_DURUMLARI)) {
+    $(id).checked = !!s[d];
+    // "Her zaman" seçiliyken diğerlerinin etkisi yoktur
+    if (d !== "hep") $(id).disabled = !!s.hep;
+  }
+  $("tSaydamOran").value = s.oran;
+  $("tSaydamYazi").textContent = "%" + s.oran + (s.oran === 0 ? " (hiç)" : s.oran === 100 ? " (görünmez)" : "");
+}
+
+let saydamDeneme = null;
+function saydamiDegistir(degisen, goster) {
+  taslak.saydam = Object.assign(saydamlik(taslak), degisen);
+  saydamFormunuDoldur();
+  taslagiUygula();
+  if (!goster) return;
+  $("oda").classList.add("saydam-dene");
+  clearTimeout(saydamDeneme);
+  saydamDeneme = setTimeout(() => $("oda").classList.remove("saydam-dene"), 1500);
+}
+
 function duzenFormunuDoldur() {
   $("tOdaAdi").value = taslakOdaAdi;
   $("tBaslik").value = taslak.baslik || "";
@@ -837,6 +874,7 @@ function duzenFormunuDoldur() {
   $("tEmojiSayisi").value = taslak.emojiSayisi;
   $("tEmojiOzel").value = EMOJILER.includes(taslak.emoji) ? "" : taslak.emoji;
   $("tFotoHareket").checked = !!taslak.fotoHareket;
+  saydamFormunuDoldur();
   $("tHerkeseAcik").checked = taslakHerkeseAcik;
   $("tHerkeseAcik").closest("details").hidden = odaId === ANA_ODA && !odaBilgi;
   $("odaSilTus").hidden = odaId === ANA_ODA;
@@ -845,7 +883,7 @@ function duzenFormunuDoldur() {
     className: "tema-karti" + (taslak.tema === id ? " secili" : ""),
     style: { "--k1": tema.tasarim.arka1, "--k2": tema.tasarim.arka2 },
     onclick: () => {
-      taslak = Object.assign(temaTasarimi(id, taslak.baslik), { hizlar: taslak.hizlar });
+      taslak = Object.assign(temaTasarimi(id, taslak.baslik), { hizlar: taslak.hizlar, saydam: taslak.saydam });
       duzenFormunuDoldur();
       taslagiUygula();
     }
@@ -1003,6 +1041,9 @@ async function duzenKaydet() {
     const arkaHiz = taslak.hizlar && taslak.hizlar.arka;
     if (videoMu(taslakFotolar.arka) && arkaHiz && arkaHiz !== 1) hizlar.arka = Math.max(0.25, Math.min(4, Number(arkaHiz)));
     if (Object.keys(hizlar).length) kayit.hizlar = hizlar;
+    // Varsayılandan farklıysa yazılır: kurallar henüz bu alanı tanımıyorsa diğer tasarım kayıtları bozulmasın
+    const saydam = saydamlik(taslak);
+    if (Object.keys(SAYDAM_VARSAYILAN).some((a) => saydam[a] !== SAYDAM_VARSAYILAN[a])) kayit.saydam = saydam;
     guncellemeler["odalar/" + odaId + "/tasarim"] = kayit;
 
     const onceki = gecerliFotolar(odaId, odaFotolar);
@@ -1016,8 +1057,17 @@ async function duzenKaydet() {
       }
       guncellemeler["odaFotolari/" + odaId + "/arka"] = taslakFotolar.arka || null;
     }
-    await db.ref().update(guncellemeler);
-    bildir("Tasarım kaydedildi ✓ Odadaki herkes yeni hâlini görüyor");
+    let saydamYazilamadi = false;
+    try {
+      await db.ref().update(guncellemeler);
+    } catch (e) {
+      if (!kayit.saydam || !/permission/i.test(String(e.code || e.message))) throw e;
+      delete kayit.saydam;
+      await db.ref().update(guncellemeler);
+      saydamYazilamadi = true;
+    }
+    bildir(saydamYazilamadi ? "Tasarım kaydedildi, saydamlık ayarı kaydedilemedi (veritabanı kuralları güncellenmeli)"
+      : "Tasarım kaydedildi ✓ Odadaki herkes yeni hâlini görüyor");
     duzenModunuKapat();
   } catch (e) {
     bildir("Kaydedilemedi: " + (e.code === "PERMISSION_DENIED" ? "bu odayı düzenleme iznin yok" : e.message));
@@ -1036,6 +1086,10 @@ function duzenOlaylariniBagla() {
   $("tBaslik").addEventListener("input", (e) => { taslak.baslik = e.target.value; taslagiUygula(); });
   $("tDaireGoster").addEventListener("change", (e) => { taslak.daireGoster = e.target.checked; taslagiUygula(); });
   $("tFotoHareket").addEventListener("change", (e) => { taslak.fotoHareket = e.target.checked; taslagiUygula(); });
+  for (const [d, id] of Object.entries(SAYDAM_DURUMLARI)) {
+    $(id).addEventListener("change", (e) => saydamiDegistir({ [d]: e.target.checked }));
+  }
+  $("tSaydamOran").addEventListener("input", (e) => saydamiDegistir({ oran: Number(e.target.value) }, true));
   $("tHerkeseAcik").addEventListener("change", (e) => { taslakHerkeseAcik = e.target.checked; });
   $("tEmojiSayisi").addEventListener("input", (e) => { taslak.emojiSayisi = Number(e.target.value); taslagiUygula(); });
   $("tEmojiOzel").addEventListener("input", (e) => {

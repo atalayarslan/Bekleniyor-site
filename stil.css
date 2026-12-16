@@ -1059,7 +1059,7 @@ a.kimler-satir:hover { border-color: rgba(255, 255, 255, 0.4); }
   inset: 0 var(--sag) 0 var(--sol);
   pointer-events: none;
   overflow: hidden;
-  transition: left var(--kayma), right var(--kayma);
+  transition: left var(--kayma), right var(--kayma), opacity 0.3s;
 }
 
 /* Plağın ortasındaki yazı, temanın açık renkli iç dairesinde de okunsun */
@@ -1095,11 +1095,10 @@ a.kimler-satir:hover { border-color: rgba(255, 255, 255, 0.4); }
   .oda-gorunumu #endButton::after { content: "🎉"; font-size: 18px; }
 }
 
-/* Yan panel açıkken süslemeler geri çekilir: içerik okunsun */
-.oda-gorunumu.sag-acik .foto-katmani,
-.oda-gorunumu.sol-acik .foto-katmani,
-.oda-gorunumu.sag-acik .emoji-katmani,
-.oda-gorunumu.sol-acik .emoji-katmani { opacity: 0.25; transition: opacity 0.3s; }
+/* Fotoğraflar ve uçuşanlar, oda sahibinin düzen modunda seçtiği durumlarda saydamlaşır (tasarim.js, saydamligiUygula).
+   saydam-dene: kaydırıcı oynatılırken seçilen oran kısa süre her durumda gösterilir */
+.oda-gorunumu:is(.saydam-hep, .saydam-dene, .saydam-muzik.sag-acik, .saydam-duzen.sol-acik,
+  .saydam-cubuk.cubuk-acik, .saydam-cubuk.cubuk-sabit) :is(.foto-katmani, .emoji-katmani) { opacity: var(--susleme-gorunurluk, 0.25); }
 
 .foto-paneli {
   position: absolute;
