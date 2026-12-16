@@ -46,7 +46,8 @@ function kapakAdresi(id) {
 function eslesmeAnahtari(metin) {
   // Ön ek, eşleştirme kuralları değişince eski (yazıldıktan sonra değiştirilemeyen) eşleşmeleri devre dışı bırakır.
   // "~2": canlı/konser kayıtlarını ve süre farkını ayırt eden eşleştirme (v57)
-  return "~2" + (guvenliAnahtar(String(metin).toLocaleLowerCase("tr").replace(/\s+/g, " ").trim()) || "_").slice(0, 98);
+  // "~3": önce YouTube Music'teki resmî kayıt; karaoke ve cover seçilmez (v111)
+  return "~3" + (guvenliAnahtar(String(metin).toLocaleLowerCase("tr").replace(/\s+/g, " ").trim()) || "_").slice(0, 98);
 }
 
 function kapakResmi(sarki, ozellikler) {

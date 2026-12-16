@@ -679,6 +679,12 @@ async function sarkiyiCoz(sarki) {
   const anahtar = eslesmeAnahtari(metin);
   let videoId = null;
   try { videoId = (await db.ref("eslesmeler/" + anahtar).get()).val(); } catch (e) { }
+  const kayitli = gecerliId(videoId);
+  if (!gecerliId(videoId)) {
+    // Önce sanatçının resmî kaydı (YouTube Music, kota harcamaz); yoksa ya da sitede açılmıyorsa YouTube araması
+    const resmi = enIyiEslesme(sarki, (await resmiKayitAra(metin)).filter((s) => resmiUygunMu(sarki, s)));
+    if (resmi && await sitedeAcilirMi(resmi.videoId)) videoId = resmi.videoId;
+  }
   if (!gecerliId(videoId)) {
     const { sonuclar } = await youtubeAra(metin);
     // Eski kayıtlı aramalarda süre yok; Spotify süresi biliniyorsa süreler ayrıca alınır (1 birim kota)
@@ -694,11 +700,39 @@ async function sarkiyiCoz(sarki) {
     const bulunan = enIyiEslesme(sarki, sonuclar);
     if (!bulunan) throw new Error("“" + sarki.baslik + "” YouTube'da bulunamadı");
     videoId = bulunan.videoId;
-    db.ref("eslesmeler/" + anahtar).set(videoId).catch(() => { });
   }
+  if (!kayitli) db.ref("eslesmeler/" + anahtar).set(videoId).catch(() => { });
   const sonuc = Object.assign({}, sarki, { videoId });
   delete sonuc.arama;
   return sonuc;
+}
+
+// YouTube Music'teki resmî kayıtlar (spotify-araci/muzik.js). Aracıya ulaşılamazsa boş döner, eski arama kullanılır.
+async function resmiKayitAra(metin) {
+  if (!AYARLAR.spotifyAraci) return [];
+  try {
+    const veri = await (await araciIstegi("sarki=" + encodeURIComponent(String(metin).slice(0, 200)))).json();
+    return (veri.sarkilar || []).filter((s) => gecerliId(s.videoId) && s.baslik)
+      .map((s) => ({ videoId: s.videoId, baslik: String(s.baslik), kanal: s.sanatci ? s.sanatci + " - Topic" : "", sure: Number(s.sure) || 0 }));
+  } catch (e) { return []; }
+}
+
+// Resmî kayıt yine de başka sanatçının aynı adlı şarkısı, canlı ya da uzatılmış sürümü olabilir: bunlar alınmaz
+function resmiUygunMu(sarki, s) {
+  const sade = (metin) => sadeMetin(metin).replace(/ı/g, "i");
+  const kanal = sade(s.kanal.replace(/ - Topic$/, ""));
+  const ilkSanatci = sade(String(sarki.kanal || "").split(",")[0]);
+  if (!ilkSanatci || !kanal.includes(ilkSanatci)) return false;
+  if (surumCezasi(s.baslik, sarki.baslik + " " + sarki.kanal) > 0) return false;
+  return !(sarki.sure > 0 && s.sure > 0) || Math.abs(sarki.sure - s.sure) <= 30;
+}
+
+// Bazı kayıtların başka sitelerde çalması kapalıdır (1 birim kota; sorulamazsa açılır sayılır)
+async function sitedeAcilirMi(videoId) {
+  try {
+    const v = ((await youtubeIstegi("videos", { part: "status", id: videoId })).items || [])[0];
+    return !!v && v.status.embeddable !== false;
+  } catch (e) { return true; }
 }
 
 // Arama sonuçları izlenmeye göre sıralı geldiği için ilki çoğu zaman popüler ama alakasız bir video olabiliyor
@@ -727,7 +761,11 @@ const SURUM_DESENI = kelimeDeseni([
 ], ["akustik", "enstr[uü]mantal", "altyap", "cover"]);
 const KOMIK_DESENI = /#?shorts?\b|#\w+.*#\w+|\bfunny\b|\bmeme\b|\btiktok\b|\btrend(ing)?\b|\bprank\b|\breaction\b|tepki|💀|😂/iu;
 const ESLESME_CEZALARI = [[KOMIK_DESENI, 4], [CANLI_DESENI, 4], [SURUM_DESENI, 3]];
-const SES_KAYDI_DESENI = kelimeDeseni(["official audio", "audio", "lyrics?", "lyric video"], ["s[öo]zleri", "s[öo]z"]);
+const SES_KAYDI_DESENI = kelimeDeseni(["official audio", "audio"]);
+// Şarkıyı sanatçının kendisi söylemiyor: aranan adda geçmiyorsa hiç seçilmez
+const BASKASI_DESENI = kelimeDeseni(["karaoke", "instrumental", "backing track", "sing ?along", "piano version", "tribute", "ai cover"], ["enstr[uü]mantal", "altyap", "cover"]);
+// Başkasının yüklediği sözlü/çeviri videoları: ses bozuk ya da değiştirilmiş olabilir, en sona kalır
+const SOZLU_DESENI = kelimeDeseni(["lyrics?", "lyric video", "[çc]eviri"], ["s[öo]zleri", "s[öo]z"]);
 
 // Başlık, aranan şeyde (Spotify adı ya da yazılan arama) olmayan bir "başka sürüm" kelimesi içeriyorsa ceza puanı
 function surumCezasi(baslik, referans) {
@@ -735,6 +773,7 @@ function surumCezasi(baslik, referans) {
   for (const [desen, puan] of ESLESME_CEZALARI) {
     if (desen.test(baslik) && !desen.test(referans)) ceza += puan;
   }
+  if (BASKASI_DESENI.test(baslik) && !BASKASI_DESENI.test(referans)) ceza += 4;
   // Aranan şey canlı kayıtsa ("... live", Spotify'da "- Live") canlı olmayan sürüm geriye düşer
   if (CANLI_DESENI.test(referans) && !CANLI_DESENI.test(baslik)) ceza += 1.5;
   return ceza;
@@ -745,6 +784,20 @@ function surumCezasi(baslik, referans) {
 function surumeGoreSirala(sonuclar, aranan) {
   return sonuclar.map((s, i) => [s, surumCezasi(s.baslik, aranan), i])
     .sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(([s]) => s);
+}
+
+// Elle aramada resmî kayıtlar (aranan metinle ilgili ilk 3'ü) en üstte, YouTube sonuçları altında
+function resmileriBasaKoy(resmiler, sonuclar, aranan) {
+  const sade = (metin) => sadeMetin(metin).replace(/ı/g, "i");
+  const a = sade(aranan);
+  const ilgili = resmiler.filter((s) => {
+    const ad = sade(s.baslik.replace(/\([^)]*\)/g, "")), kanal = sade(s.kanal.replace(/ - Topic$/, ""));
+    return ((ad && a.includes(ad)) || (kanal && a.includes(kanal))) && !surumCezasi(s.baslik, aranan);
+  });
+  // Hem adı hem sanatçısı aranan metinde geçen kayıt varsa sadece o gösterilir
+  const tam = ilgili.filter((s) => a.includes(sade(s.baslik.replace(/\([^)]*\)/g, ""))) && a.includes(sade(s.kanal.replace(/ - Topic$/, ""))));
+  const bas = (tam.length ? tam.slice(0, 1) : ilgili.slice(0, 3)).map((s) => sarkiKaydi(s));
+  return [...bas, ...surumeGoreSirala(sonuclar, aranan).filter((s) => !bas.some((b) => b.videoId === s.videoId))];
 }
 
 // YouTube süresi "PT1H2M3S" → saniye
@@ -784,13 +837,13 @@ function enIyiEslesme(sarki, sonuclar) {
     const sanatcininKanali = kanal && sanatcilar.some((a) => kanal.includes(a));
     const resmiKayit = / - topic$/i.test(s.kanal || "") && sanatcilar.some((a) => kanal === a);
     const referans = sarki.baslik + " " + (sarki.kanal || "");
-    let puan = adOrani * 4 + (sanatciVar ? 3 : 0) + (sanatcininKanali ? 1 : 0) + (resmiKayit ? 2 : 0) - sira * 0.05;
+    let puan = adOrani * 4 + (sanatciVar ? 3 : 0) + (sanatcininKanali ? 3 : 0) + (resmiKayit ? 2 : 0) - sira * 0.05;
     puan -= surumCezasi(s.baslik, referans);
-    // Ses kaydı / sözlü video stüdyo kaydının aynısıdır (klipte ise çoğu zaman ek sahneler, başka sürümler olur)
+    if (SOZLU_DESENI.test(s.baslik) && !SOZLU_DESENI.test(referans) && !sanatcininKanali) puan -= 2;
     if (SES_KAYDI_DESENI.test(s.baslik)) puan += 1;
     puan += surePuani(sarki.sure, s.sure);
     // Şarkının adı başlıkta yoksa ya da sanatçı hiçbir yerde geçmiyor ve ad da tam değilse aday değildir
-    const uygun = adOrani >= 0.6 && (sanatciVar || adOrani === 1);
+    const uygun = !(BASKASI_DESENI.test(s.baslik + " " + (s.kanal || "")) && !BASKASI_DESENI.test(referans)) && adOrani >= 0.6 && (sanatciVar || adOrani === 1);
     if (uygun && puan > enIyiPuan) {
       enIyi = s;
       enIyiPuan = puan;
@@ -2047,6 +2100,13 @@ async function spotifyParcalariCek(idler, ilerleme) {
   return { ad: "Spotify listesi", sarkilar };
 }
 
+// Resmî kayıtlar ve YouTube araması birlikte; günlük YouTube hakkı dolsa da resmî kayıtlar gösterilir
+async function ikisiniAra(metin) {
+  const [resmiler, yt] = await Promise.all([resmiKayitAra(metin), youtubeAra(metin).catch((hata) => ({ sonuclar: [], hata }))]);
+  if (yt.hata && !resmiler.length) throw yt.hata;
+  return { resmiler, sonuclar: yt.sonuclar, onbellekten: yt.onbellekten };
+}
+
 async function aramaYap(metin) {
   const not = $("aramaNotu");
   not.textContent = "Aranıyor…";
@@ -2110,15 +2170,15 @@ async function aramaYap(metin) {
       }
       const ad = await spotifyAdiniBul(metin);
       $("aramaKutusu").value = ad;
-      const { sonuclar } = await youtubeAra(ad);
+      const { resmiler, sonuclar } = await ikisiniAra(ad);
       not.textContent = "Spotify'daki “" + ad + "” için YouTube sonuçları. Doğru olanı ekle:";
-      sonuclariGoster(surumeGoreSirala(sonuclar, ad));
+      sonuclariGoster(resmileriBasaKoy(resmiler, sonuclar, ad));
       return;
     }
 
-    const { sonuclar, onbellekten } = await youtubeAra(metin);
-    not.textContent = !sonuclar.length ? "Sonuç bulunamadı." : onbellekten ? "Kayıtlı sonuçlar (arama hakkı harcanmadı)" : "";
-    sonuclariGoster(surumeGoreSirala(sonuclar, metin));
+    const { resmiler, sonuclar, onbellekten } = await ikisiniAra(metin);
+    not.textContent = !sonuclar.length && !resmiler.length ? "Sonuç bulunamadı." : onbellekten ? "Kayıtlı sonuçlar (arama hakkı harcanmadı)" : "";
+    sonuclariGoster(resmileriBasaKoy(resmiler, sonuclar, metin));
   } catch (hata) {
     not.textContent = hata.message;
   }
